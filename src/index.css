@@ -1,0 +1,210 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Outfit:wght@100..900&family=Dancing+Script:wght@400..700&family=Marck+Script&family=Satisfy&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+}
+
+.gift-canvas {
+  min-height: 100vh;
+  width: 100%;
+  background: #6B0F1A !important;
+}
+
+@layer base {
+  body {
+    @apply bg-cream-light font-sans text-stone-800 antialiased overflow-x-hidden;
+    margin: 0;
+  }
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(110, 27, 36, 0.05);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(110, 27, 36, 0.3);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(110, 27, 36, 0.5);
+}
+
+/* Crumpled Crimson Texture background simulation */
+.bg-crimson-crumpled {
+  background-color: #551219;
+  background-image: 
+    radial-gradient(circle at 10% 20%, rgba(110, 27, 36, 0.9) 0%, rgba(62, 11, 17, 0.95) 90%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.08'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.8);
+}
+
+/* Parchment card texture */
+.bg-parchment {
+  background-color: #fdfaf2;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paperNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.04' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paperNoise)' opacity='0.04'/%3E%3C/svg%3E");
+  border: 1px solid rgba(201, 158, 102, 0.3);
+}
+
+/* Torn paper scroll effect */
+.bg-scroll-dark {
+  background-color: #111111;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='scrollNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.2' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23scrollNoise)' opacity='0.15'/%3E%3C/svg%3E");
+}
+
+/* Sticker styles */
+.sticker {
+  filter: drop-shadow(2px 4px 6px rgba(0, 0, 0, 0.25));
+  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.sticker:hover {
+  transform: scale(1.1) rotate(2deg);
+}
+
+/* Scratch card styling */
+.scratch-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fdfaf2;
+  border: 8px solid #fff;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+}
+
+.scratch-surface {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  z-index: 10;
+}
+
+/* Lockscreen input dot keyframe */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.shake-anim {
+  animation: shake 0.3s ease-in-out;
+}
+
+/* Spinning rose wreath animation */
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.wreath-spin {
+  animation: spinSlow 20s linear infinite;
+}
+
+/* Vinyl rotation animation */
+@keyframes spinVinyl {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.vinyl-spin {
+  animation: spinVinyl 5s linear infinite;
+}
+.vinyl-paused {
+  animation-play-state: paused;
+}
+
+/* Floating animation for scrapbook stickers */
+@keyframes floatUp {
+  0%, 100% { transform: translateY(0px) rotate(var(--rot, 0deg)); }
+  50% { transform: translateY(-8px) rotate(calc(var(--rot, 0deg) + 2deg)); }
+}
+
+.animate-float-disco {
+  --rot: -12deg;
+  animation: floatUp 6s ease-in-out infinite;
+}
+
+.animate-float-teddy {
+  --rot: 15deg;
+  animation: floatUp 8s ease-in-out infinite;
+}
+
+.animate-float-cat {
+  --rot: 5deg;
+  animation: floatUp 7s ease-in-out infinite;
+}
+
+.animate-float-birds {
+  --rot: -8deg;
+  animation: floatUp 9s ease-in-out infinite;
+}
+
+.animate-float-jellyfish {
+  --rot: 6deg;
+  animation: floatUp 5s ease-in-out infinite;
+}
+
+.animate-float-brownie {
+  --rot: -5deg;
+  animation: floatUp 8.5s ease-in-out infinite;
+}
+
+.animate-float-whitechoc {
+  --rot: 10deg;
+  animation: floatUp 7.5s ease-in-out infinite;
+}
+
+.animate-float-tulips-1 {
+  --rot: 12deg;
+  animation: floatUp 8s ease-in-out infinite;
+}
+
+.animate-float-tulips-2 {
+  --rot: -15deg;
+  animation: floatUp 7s ease-in-out infinite;
+}
+
+/* Heartbeat animation for wax seal and hearts */
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  25% { transform: scale(1.1); }
+  45% { transform: scale(1.05); }
+  65% { transform: scale(1.18); }
+}
+
+.animate-heartbeat {
+  animation: heartbeat 2s ease-in-out infinite;
+}
+
+/* Falling flower petals animation */
+@keyframes fallPetal {
+  0% {
+    transform: translateY(-10vh) translateX(0) rotate(0deg) rotateY(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.75;
+  }
+  90% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(110vh) translateX(var(--drift, 50px)) rotate(360deg) rotateY(180deg);
+    opacity: 0;
+  }
+}
+
+.animate-fall-petal {
+  animation-name: fallPetal;
+}
+

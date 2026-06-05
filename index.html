@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/assets/wreath.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#6E1B24" />
+    <title>BLOOM — Secret Memory Collage</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+          // Unregister service worker in development to prevent aggressive caching
+          navigator.serviceWorker.getRegistrations().then((registrations) => {
+            for (let registration of registrations) {
+              registration.unregister().then(() => {
+                console.log('Dev Service Worker unregistered successfully');
+              });
+            }
+          });
+          // Clear caches as well
+          if (window.caches) {
+            caches.keys().then((keys) => {
+              keys.forEach((key) => {
+                caches.delete(key).then(() => {
+                  console.log('Dev cache cleared:', key);
+                });
+              });
+            });
+          }
+        } else {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js')
+              .then(reg => console.log('Service Worker registered successfully'))
+              .catch(err => console.warn('Service Worker registration failed:', err));
+          });
+        }
+      }
+    </script>
+  </body>
+</html>
