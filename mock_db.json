@@ -1,4 +1,90 @@
 {
-  "gifts": {},
-  "photos": []
+  "gifts": {
+    "f81ec508-f823-4865-a40d-f293bd1a3257": {
+      "sender_name": "fdsf",
+      "recipient_name": "fsdf",
+      "monogram": "FD",
+      "salt": "97y4232mbjexfihjwbmszq",
+      "pin_hash": "346a70588702b91979062af411d57c7bf02fd43d10821726cafe20838e98d76a",
+      "message": "uykuk\nYNu",
+      "bouquet_style": "spring-tulips",
+      "sticker_theme": "red-valentine",
+      "spotify_track_id": "6G9YlbU3ByPJQvOFDRdwyM",
+      "scheduled_for": null,
+      "id": "f81ec508-f823-4865-a40d-f293bd1a3257",
+      "created_at": "2026-06-05T12:18:46.761Z"
+    },
+    "cc04dab0-7f8b-47f9-bf67-5b7dd483c13f": {
+      "sender_name": "Romeo",
+      "recipient_name": "Juliet",
+      "monogram": "JR",
+      "salt": "jbdikzplu9rnwmrlr2a64f",
+      "pin_hash": "58b91b0c25adb40bf0f0a753c52db90e706f26bc737747de0620c4f3395b44d5",
+      "message": "In the quiet of the morning light, You are the comfort, soft and bright. Your laughter dances on the breeze, And puts my racing heart at ease. In the quiet of the morning light, You are the comfort, soft and bright. Your laughter dances on the breeze, And puts my racing heart at ease",
+      "bouquet_style": "spring-tulips",
+      "sticker_theme": "red-valentine",
+      "spotify_track_id": "0bfvHnWWOeU1U5XeKyVLbW",
+      "scheduled_for": null,
+      "id": "cc04dab0-7f8b-47f9-bf67-5b7dd483c13f",
+      "created_at": "2026-06-05T12:21:11.032Z"
+    }
+  },
+  "photos": [
+    {
+      "gift_id": "f81ec508-f823-4865-a40d-f293bd1a3257",
+      "storage_path": "f81ec508-f823-4865-a40d-f293bd1a3257/b8c41d92-3788-4e54-b61e-be14914ca262.jpeg",
+      "order_index": 0,
+      "id": "30e9fd2e-0171-49ae-9547-5a61124de8b2",
+      "created_at": "2026-06-05T12:18:46.800Z"
+    },
+    {
+      "gift_id": "f81ec508-f823-4865-a40d-f293bd1a3257",
+      "storage_path": "f81ec508-f823-4865-a40d-f293bd1a3257/7737dc60-8afb-4763-8e2d-fe5c0470e568.jpeg",
+      "order_index": 1,
+      "id": "c828c928-8664-44a2-82a4-a2459334e331",
+      "created_at": "2026-06-05T12:18:46.840Z"
+    },
+    {
+      "gift_id": "f81ec508-f823-4865-a40d-f293bd1a3257",
+      "storage_path": "f81ec508-f823-4865-a40d-f293bd1a3257/57b2fe09-205b-4052-99e6-f187e31b251a.jpeg",
+      "order_index": 2,
+      "id": "45f375f1-214b-43d8-8f18-9c3d17a3f71e",
+      "created_at": "2026-06-05T12:18:46.866Z"
+    },
+    {
+      "gift_id": "f81ec508-f823-4865-a40d-f293bd1a3257",
+      "storage_path": "f81ec508-f823-4865-a40d-f293bd1a3257/9a17f1a9-0c28-4108-aeda-e3739d3f495f.jpeg",
+      "order_index": 3,
+      "id": "b65b143c-470e-4ad6-990b-5a12b3ff58ef",
+      "created_at": "2026-06-05T12:18:46.901Z"
+    },
+    {
+      "gift_id": "cc04dab0-7f8b-47f9-bf67-5b7dd483c13f",
+      "storage_path": "cc04dab0-7f8b-47f9-bf67-5b7dd483c13f/c60b1b1e-e3f3-49fe-a502-ff54a5b05f73.jpeg",
+      "order_index": 0,
+      "id": "d897101b-a1d6-46fa-a87e-a5d1d1b0fcb3",
+      "created_at": "2026-06-05T12:21:11.097Z"
+    },
+    {
+      "gift_id": "cc04dab0-7f8b-47f9-bf67-5b7dd483c13f",
+      "storage_path": "cc04dab0-7f8b-47f9-bf67-5b7dd483c13f/d601b7f2-a4f4-4a5b-8e9a-ebf333c67374.jpeg",
+      "order_index": 1,
+      "id": "c3877884-cb7f-441b-b361-78d230c87878",
+      "created_at": "2026-06-05T12:21:11.159Z"
+    },
+    {
+      "gift_id": "cc04dab0-7f8b-47f9-bf67-5b7dd483c13f",
+      "storage_path": "cc04dab0-7f8b-47f9-bf67-5b7dd483c13f/de42c571-cbe7-4f26-a60d-458126eb1b56.jpeg",
+      "order_index": 2,
+      "id": "81d29e9c-18bc-48a5-8ef6-215fe794026e",
+      "created_at": "2026-06-05T12:21:11.188Z"
+    },
+    {
+      "gift_id": "cc04dab0-7f8b-47f9-bf67-5b7dd483c13f",
+      "storage_path": "cc04dab0-7f8b-47f9-bf67-5b7dd483c13f/d10de103-0c84-4ec4-9cb6-08fcc71cb3d1.jpeg",
+      "order_index": 3,
+      "id": "c25f338a-66f2-4114-8d78-5b030ca9f519",
+      "created_at": "2026-06-05T12:21:11.220Z"
+    }
+  ]
 }
