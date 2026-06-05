@@ -145,7 +145,7 @@ export default function ComposePage() {
         sticker_theme: stickerTheme,
         spotify_track_id: currentTrackId,
         scheduled_for: scheduledFor || null
-      });
+      }).select();
 
       if (giftError) throw giftError;
 

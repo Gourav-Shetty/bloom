@@ -160,51 +160,56 @@ class MockTable {
     return new MockQueryBuilder(this.table);
   }
 
-  async insert(rows) {
-    const data = Array.isArray(rows) ? rows : [rows];
-    const inserted = [];
+  insert(rows) {
+    const promise = (async () => {
+      const data = Array.isArray(rows) ? rows : [rows];
+      const inserted = [];
 
-    for (const row of data) {
-      const id = row.id || generateUUID();
-      const newRow = { 
-        ...row, 
-        id, 
-        created_at: new Date().toISOString() 
-      };
+      for (const row of data) {
+        const id = row.id || generateUUID();
+        const newRow = { 
+          ...row, 
+          id, 
+          created_at: new Date().toISOString() 
+        };
 
-      if (this.table === 'gifts') {
-        mockDb.gifts[id] = newRow;
-        try {
-          await fetch('/api/mock-db', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ type: 'gift', data: newRow })
-          });
-        } catch (e) {
-          console.warn("Failed to POST gift to server DB:", e);
+        if (this.table === 'gifts') {
+          mockDb.gifts[id] = newRow;
+          try {
+            await fetch('/api/mock-db', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ type: 'gift', data: newRow })
+            });
+          } catch (e) {
+            console.warn("Failed to POST gift to server DB:", e);
+          }
+        } else if (this.table === 'photos') {
+          mockDb.photos.push(newRow);
+          try {
+            await fetch('/api/mock-db', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ type: 'photo', data: newRow })
+            });
+          } catch (e) {
+            console.warn("Failed to POST photo to server DB:", e);
+          }
         }
-      } else if (this.table === 'photos') {
-        mockDb.photos.push(newRow);
-        try {
-          await fetch('/api/mock-db', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ type: 'photo', data: newRow })
-          });
-        } catch (e) {
-          console.warn("Failed to POST photo to server DB:", e);
-        }
+
+        inserted.push(newRow);
       }
 
-      inserted.push(newRow);
-    }
+      saveMockDb();
 
-    saveMockDb();
+      return { 
+        data: Array.isArray(rows) ? inserted : inserted[0], 
+        error: null 
+      };
+    })();
 
-    return { 
-      data: Array.isArray(rows) ? inserted : inserted[0], 
-      error: null 
-    };
+    promise.select = () => promise;
+    return promise;
   }
 
   async update(values) {
