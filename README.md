@@ -56,6 +56,20 @@ She opens the link and moves through six moments:
   to open          bottom edge       scratch photos
 ```
 
+### 📸 Preview
+
+<div align="center">
+
+**Scrapbook Crafting Table (Compose)**
+![Compose Page](public/assets/screenshot1.png)
+
+<br/>
+
+**Scattered Memory Collage Board (Gift)**
+![Memory Collage](public/assets/screenshot3.png)
+
+</div>
+
 ---
 
 ## 🌹 Features
