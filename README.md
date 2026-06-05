@@ -1,38 +1,104 @@
-# 🌸 BLOOM — Secret Digital Memory Collage Gift Experience
+<div align="center">
 
-> *A cozy, vintage-styled interactive scrapbook and digital collage gift crafted for that one special person who makes everything bloom.*
+<br/>
 
-BLOOM is a romantic, hand-crafted digital gift experience. It enables you to compile private messages, memory polaroids, and a custom soundtrack into an interactive pinboard canvas. The experience is locked behind a 4-digit security PIN and sealed inside an envelope with a custom monogram wax seal that splits and opens upon tap.
+```
+╔══════════════════════════════════════════════════════╗
+║                                                      ║
+║          🌸  B L O O M                               ║
+║                                                      ║
+║     a secret digital memory collage                  ║
+║     for the one who makes everything bloom           ║
+║                                                      ║
+╚══════════════════════════════════════════════════════╝
+```
+
+[![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=white&labelColor=20232A)](https://reactjs.org/)
+[![Vite](https://img.shields.io/badge/Vite-5-646CFF?style=flat-square&logo=vite&logoColor=white&labelColor=1a1a2e)](https://vitejs.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-v3-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white&labelColor=0f172a)](https://tailwindcss.com/)
+[![GSAP](https://img.shields.io/badge/GSAP-Animations-88CE02?style=flat-square&logo=greensock&logoColor=white&labelColor=1a1a1a)](https://gsap.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-Database-3ECF8E?style=flat-square&logo=supabase&logoColor=white&labelColor=1a1a1a)](https://supabase.com/)
+[![PWA](https://img.shields.io/badge/PWA-Ready-5A0FC8?style=flat-square&logo=pwa&logoColor=white&labelColor=1a1a1a)](https://web.dev/progressive-web-apps/)
+
+<br/>
+
+*Compose a PIN-locked digital gift — a rich, scrollable scrapbook of photos, music, and handwritten letters — and send it as a single secret link.*
+
+<br/>
+
+</div>
 
 ---
 
-## 🎨 Visual Previews
+## ✨ What is BLOOM?
 
-| ✍️ 1. Scrapbook Crafting Table (Compose) | ✉️ 2. Monogram Wax Seal Envelope | 🎵 3. Scattered Memory Collage Board |
-| :---: | :---: | :---: |
-| ![Compose Page](./public/assets/screenshot1.png) | ![Wax Seal Envelope](./public/assets/screenshot2.png) | ![Memory Collage](./public/assets/screenshot3.png) |
+BLOOM is a romantic interactive gift experience. You compose a private collage — flowers, a handwritten letter, memory polaroids, and a Spotify soundtrack — and it lives behind a 4-digit PIN at a secret link. She opens it, scratches the photos, reads your letter, and the music plays.
+
+No app install. No account. Just a link.
 
 ---
 
-## ✨ Key Features
+## 🎬 The Experience
 
-- **Cozy Scrapbook Crafting Table**: A delightful 6-step creation wizard designed to look like a physical wood-and-cream workspace. Complete with peeking cat/teddy stickers, warm calligraphic script fonts, floral flower progress indicators (`🌸`), and sketched borders.
-- **Monogram Wax Seal Envelope**: An interactive 3D-styled parchment envelope sealed with a poured crimson wax seal stamp displaying the couple's monogram initials (e.g., `R + J`). Tapping the seal triggers a shake, cracks and splits the seal down the middle, and perspective-folds the top envelope flap open using GSAP physics.
-- **Interactive Scratch-Off Polaroids**: Photos are displayed as strewn Polaroid cards held down by dynamic, semi-translucent floral washi tapes. Users scratch off the silver coating on each image using their mouse or finger to reveal private memory photos, accompanied by confetti and sparkle animations.
-- **Custom Retro Vinyl Player**: A custom-designed vinyl record player that loads the selected Spotify soundtrack. It spins a vinyl disc using the recipient's favorite flower (tulips) as the album art, supporting interactive play, pause, and volume controls.
-- **Atmospheric Background & Touch Sparkles**: Dynamic background layer with falling red rose and pink tulip petals drifting down the canvas, combined with a touch/mouse-following golden star and heart sparkle trail that decays gracefully.
-- **Local Dev Server database & Upload Sync**: Vite dev middleware hooks that handle saving to a local `mock_db.json` database and uploading images directly to local folders, enabling full-featured local WiFi testing on mobile devices without any database config.
+She opens the link and moves through six moments:
+
+```
+  Loading          Lock Screen       Bouquet Reveal
+  ────────         ────────────      ──────────────
+  Spinning         Floral            Flowers bloom
+  rose wreath      wallpaper +       one by one on
+  on cream bg      PIN pad           sage green bg
+
+  Gift Box         Intro End         Memory Collage
+  ────────         ─────────         ──────────────
+  Illustrated      Flowers bloom     Crimson canvas
+  box — tap        up from the       letters, music,
+  to open          bottom edge       scratch photos
+```
+
+---
+
+## 🌹 Features
+
+### For You (Compose)
+- **6-step wizard** — names & PIN, bouquet style, letter, media, photos, collage theme
+- **Floral progress bar** — `🌸` indicators that fill as you step through
+- **Drag-to-reorder photo uploader** — up to 6 memory photos
+- **Spotify embed** — paste any Spotify track link, it embeds as a custom vinyl player
+- **Scheduled reveal** — lock the gift until a specific date and time
+- **QR code + link** — shareable via any channel when done
+
+### For Her (Gift Page)
+- **Animated loading screen** — spinning watercolor rose wreath
+- **PIN lock screen** — floral wallpaper, parchment card, elegant numpad
+- **Bouquet reveal** — flowers animate in one by one with GSAP, "picked just for you"
+- **Gift box intro** — illustrated box opens, flowers bloom from the bottom edge
+- **Scratch-to-reveal polaroids** — canvas-based scratch cards, auto-complete at 30%
+- **Letter scroll** — black torn-paper card with wax seal, calligraphic script font
+- **Vinyl record music player** — spinning disc, song title, artist, play/pause
+- **Scattered sticker collage** — cats, teddy bears, jellyfish, birds, disco ball, XOXO
+- **Touch sparkle trail** — golden hearts and stars follow her finger
+- **Falling petal particles** — ambient rose and tulip petals drift down the canvas
+- **Replay button** — floating petal icon restarts the full experience
+- **PWA installable** — she can add it to her home screen
 
 ---
 
 ## 🛠️ Tech Stack
 
-- **Core**: React + Vite (ES Modules)
-- **Styling**: Tailwind CSS + Vanilla CSS `@keyframes` transitions
-- **Animation**: GSAP (Wax seal cracks, flap opening, pop entries) + Framer Motion (Page transition orchestration)
-- **Interactive Elements**: HTML5 Canvas (Scratch-off canvas overlay, particle touch sparkles trail), `canvas-confetti` (Polaroid reveal)
-- **Database/Storage**: Supabase Client (standard integration) + Local Disk Server middleware fallback (for offline/local network dev)
-- **Security**: SHA-256 Hashing (`js-sha256` pure JS package) for password hashing over plain HTTP local network connections
+| Layer | Choice |
+|---|---|
+| Frontend | React 18 + Vite 5 |
+| Styling | Tailwind CSS v3 + custom `@keyframes` |
+| Animations | GSAP (wax seal, bouquet, entrance) + Framer Motion (transitions) |
+| Scratch effect | HTML5 Canvas — `destination-out` composite |
+| Touch particles | HTML5 Canvas — sparkle trail |
+| Music | Spotify iFrame Embed API |
+| Backend | Supabase (Postgres + Storage) + local disk fallback |
+| PIN security | `js-sha256` — pure JS, works over HTTP |
+| PWA | Vite PWA plugin, `manifest.webmanifest`, `sw.js` |
+| QR Code | `qrcode.react` |
+| Confetti | `canvas-confetti` |
 
 ---
 
@@ -40,66 +106,115 @@ BLOOM is a romantic, hand-crafted digital gift experience. It enables you to com
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v16 or higher recommended)
-- `npm` (packaged with Node.js)
+- [Node.js](https://nodejs.org/) v16 or higher
+- npm (comes with Node)
 
 ### Installation
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Gourav-Shetty/bloom.git
-   cd bloom
-   ```
+```bash
+# Clone the repo
+git clone https://github.com/Gourav-Shetty/bloom.git
+cd bloom
 
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
+# Install dependencies
+npm install
 
-3. Run the development server:
-   ```bash
-   npm run dev
-   ```
-   Open `http://localhost:5174` in your browser. (The local dev server host is set to `true` so you can access it on your phone/tablet over the same WiFi via your computer's IP address).
+# Start the dev server
+npm run dev
+```
+
+Open `http://localhost:5174` in your browser.
+
+> **Mobile testing on the same WiFi:** The dev server runs with `host: true` — find your PC's local IP with `ipconfig` (Windows) or `ifconfig` (Mac/Linux), then open `http://YOUR_IP:5174` on your phone.
 
 ### Production Build
 
-To compile and optimize the files for production:
 ```bash
 npm run build
+# Output goes to /dist
 ```
-The bundled files will be generated inside the `dist/` directory.
+
+---
+
+## ⚙️ Supabase Setup (for cross-device links)
+
+> Skip this if you're only testing locally on one device. The local disk fallback handles everything on a single device.
+
+1. Create a free project at [supabase.com](https://supabase.com)
+2. Open the SQL editor and run `supabase/schema.sql`
+3. Create a storage bucket named `bloom-media` (set to private)
+4. Create a `.env` file in the project root:
+
+```env
+VITE_SUPABASE_URL=https://yourproject.supabase.co
+VITE_SUPABASE_ANON_KEY=your_anon_key_here
+```
+
+5. Restart the dev server — the app will use real Supabase automatically when these vars are present.
 
 ---
 
 ## 📁 Project Structure
 
-```text
-bloom/
-├── public/                 # Static assets
-│   ├── assets/             # Watercolor stickers, wallpaper, and screenshots
-│   ├── manifest.webmanifest# PWA manifest
-│   └── sw.js               # Service worker for offline caching
-├── src/
-│   ├── assets/             # Statically imported component assets
-│   ├── components/
-│   │   └── ScratchPhoto.jsx# Scratch-off Polaroid card component
-│   ├── pages/
-│   │   ├── ComposePage.jsx # Cozy scrapbook crafting wizard
-│   │   └── GiftPage.jsx    # Recipient unsealing, lock screen, and collage page
-│   ├── App.css             # Root and custom animations
-│   ├── App.jsx             # React router configuration
-│   ├── index.css           # Tailwind directives and customized classes
-│   └── supabase.js         # Supabase client wrapper & local disk DB fallback
-├── supabase/
-│   └── schema.sql          # Postgres SQL table schema
-├── package.json
-├── tailwind.config.js
-└── vite.config.js          # Vite configuration & mock server upload middleware
 ```
+bloom/
+├── public/
+│   ├── assets/               # Watercolor stickers, wallpaper, screenshots
+│   ├── manifest.webmanifest  # PWA manifest
+│   └── sw.js                 # Service worker (cache-first)
+├── src/
+│   ├── assets/               # Statically imported component assets
+│   ├── components/
+│   │   └── ScratchPhoto.jsx  # Scratch-off polaroid card
+│   ├── pages/
+│   │   ├── ComposePage.jsx   # 6-step gift composition wizard
+│   │   └── GiftPage.jsx      # Full recipient experience state machine
+│   ├── App.jsx               # React Router config
+│   ├── App.css               # Root styles + custom animations
+│   ├── index.css             # Tailwind directives + design tokens
+│   └── supabase.js           # Supabase client + local disk fallback
+├── supabase/
+│   └── schema.sql            # Postgres table definitions
+├── vite.config.js            # Vite config + local upload middleware
+├── tailwind.config.js
+└── package.json
+```
+
+---
+
+## 🔒 Security Notes
+
+- PINs are hashed with SHA-256 via `js-sha256` before storage — the plain PIN is never saved
+- A random salt is generated per gift and stored alongside the hash
+- Media files in Supabase Storage are private — served via signed URLs generated at reveal time only
+- Gift IDs are random UUIDs — unguessable by enumeration
+
+---
+
+## 🎨 Design System
+
+| Token | Value |
+|---|---|
+| Background | `#F2EAD9` cream |
+| Collage bg | `#6B0F1A` deep crimson |
+| Bouquet bg | `#4A5C3F` sage green |
+| Primary accent | `#8B2535` dark rose |
+| Script font | Monsieur La Doulaise |
+| Display font | Playfair Display |
+| Body font | Outfit |
 
 ---
 
 ## 📄 License
 
-This project is licensed under the MIT License.
+MIT — build something beautiful.
+
+---
+
+<div align="center">
+
+*made with love, for love*
+
+🌸
+
+</div>
