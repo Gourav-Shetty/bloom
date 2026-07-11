@@ -208,3 +208,48 @@ html, body, #root {
   animation-name: fallPetal;
 }
 
+/* Golden Birthday Theme Background */
+.bg-golden-birthday {
+  background-color: #FFFDF4;
+  background-image: 
+    radial-gradient(circle at 10% 20%, rgba(254, 240, 138, 0.35) 0%, rgba(253, 224, 71, 0.12) 90%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.06'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 100px rgba(234, 179, 8, 0.08);
+}
+
+/* Rose Anniversary Theme Background */
+.bg-rose-anniversary {
+  background-color: #FFF6F6;
+  background-image: 
+    radial-gradient(circle at 15% 15%, rgba(254, 205, 211, 0.35) 0%, rgba(244, 63, 94, 0.08) 90%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.06'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 100px rgba(225, 29, 72, 0.05);
+}
+
+/* Graduation Star Theme Background */
+.bg-graduation-star {
+  background-color: #0b1120;
+  background-image: 
+    radial-gradient(circle at 50% 50%, rgba(23, 37, 84, 0.95) 0%, rgba(10, 15, 30, 0.98) 90%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.08'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.85);
+}
+
+/* Friendship Sunshine Theme Background */
+.bg-friendship-sunshine {
+  background-color: #ECFDF5;
+  background-image: 
+    radial-gradient(circle at 10% 20%, rgba(209, 250, 229, 0.45) 0%, rgba(254, 243, 199, 0.25) 90%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 80px rgba(16, 185, 129, 0.04);
+}
+
+/* Long-Distance Theme Background */
+.bg-long-distance {
+  background-color: #FDFBFC;
+  background-image: 
+    repeating-linear-gradient(45deg, rgba(239, 68, 68, 0.05) 0px, rgba(239, 68, 68, 0.05) 10px, transparent 10px, transparent 20px, rgba(59, 130, 246, 0.05) 20px, rgba(59, 130, 246, 0.05) 30px, transparent 30px, transparent 40px),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.07'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.04);
+}
+

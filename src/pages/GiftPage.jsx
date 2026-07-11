@@ -40,19 +40,75 @@ const LeopardStar = ({ className }) => (
   </svg>
 );
 
+// Helper for theme specific emojis/decorations
+const getThemeDecorations = (theme) => {
+  if (theme === 'golden-birthday') {
+    return [
+      { text: '🎈', style: { top: '15%', left: '8%', fontSize: '40px' } },
+      { text: '🎂', style: { top: '35%', right: '12%', fontSize: '45px' } },
+      { text: '🎁', style: { bottom: '25%', left: '14%', fontSize: '38px' } },
+      { text: '🧁', style: { bottom: '15%', right: '16%', fontSize: '35px' } }
+    ];
+  }
+  if (theme === 'rose-anniversary') {
+    return [
+      { text: '💖', style: { top: '10%', left: '12%', fontSize: '40px' } },
+      { text: '🥂', style: { top: '40%', right: '8%', fontSize: '45px' } },
+      { text: '🕯️', style: { bottom: '20%', left: '10%', fontSize: '35px' } },
+      { text: '💍', style: { bottom: '12%', right: '14%', fontSize: '38px' } }
+    ];
+  }
+  if (theme === 'graduation-star') {
+    return [
+      { text: '🎓', style: { top: '12%', left: '6%', fontSize: '45px' } },
+      { text: '📜', style: { top: '38%', right: '14%', fontSize: '38px' } },
+      { text: '✨', style: { bottom: '22%', left: '16%', fontSize: '40px' } },
+      { text: '⭐', style: { bottom: '10%', right: '12%', fontSize: '42px' } }
+    ];
+  }
+  if (theme === 'friendship-sunshine') {
+    return [
+      { text: '☀️', style: { top: '8%', left: '14%', fontSize: '48px' } },
+      { text: '🌻', style: { top: '42%', right: '6%', fontSize: '44px' } },
+      { text: '🍦', style: { bottom: '24%', left: '8%', fontSize: '36px' } },
+      { text: '👯', style: { bottom: '15%', right: '15%', fontSize: '40px' } }
+    ];
+  }
+  if (theme === 'long-distance') {
+    return [
+      { text: '✈️', style: { top: '14%', left: '10%', fontSize: '42px' } },
+      { text: '🌍', style: { top: '36%', right: '10%', fontSize: '44px' } },
+      { text: '✉️', style: { bottom: '28%', left: '12%', fontSize: '38px' } },
+      { text: '📍', style: { bottom: '14%', right: '18%', fontSize: '36px' } }
+    ];
+  }
+  return [];
+};
+
 // Floating Tulips & Roses Petals Component
-const FallingPetals = () => {
+const FallingPetals = ({ theme }) => {
   const [petals, setPetals] = useState([]);
 
   useEffect(() => {
-    // Generate 25 petals with random parameters
     const petalList = Array.from({ length: 25 }).map((_, i) => {
-      const type = Math.random() > 0.5 ? 'tulip' : 'rose';
-      const size = Math.random() * 12 + 10; // between 10px and 22px
-      const left = Math.random() * 100; // start left position
-      const delay = Math.random() * 15; // random start delay
-      const duration = Math.random() * 12 + 8; // between 8s and 20s
-      const windSpeed = Math.random() * 80 - 40; // horizontal drift offset
+      let type = 'rose';
+      if (theme === 'golden-birthday') {
+        type = Math.random() > 0.5 ? 'star' : 'confetti';
+      } else if (theme === 'graduation-star') {
+        type = Math.random() > 0.5 ? 'star' : 'cap';
+      } else if (theme === 'friendship-sunshine') {
+        type = Math.random() > 0.5 ? 'sun' : 'sunflower';
+      } else if (theme === 'long-distance') {
+        type = Math.random() > 0.5 ? 'plane' : 'heart';
+      } else {
+        type = Math.random() > 0.5 ? 'tulip' : 'rose';
+      }
+
+      const size = Math.random() * 12 + 10;
+      const left = Math.random() * 100;
+      const delay = Math.random() * 15;
+      const duration = Math.random() * 12 + 8;
+      const windSpeed = Math.random() * 80 - 40;
 
       return {
         id: i,
@@ -65,40 +121,88 @@ const FallingPetals = () => {
       };
     });
     setPetals(petalList);
-  }, []);
+  }, [theme]);
 
   return (
     <div className="fixed inset-0 pointer-events-none select-none overflow-hidden z-[15]">
-      {petals.map(p => (
-        <span
-          key={p.id}
-          className={`absolute animate-fall-petal ${p.type === 'tulip' ? 'text-rose-300' : 'text-rose-600'}`}
-          style={{
-            left: `${p.left}%`,
-            width: `${p.size}px`,
-            height: `${p.size}px`,
-            animationDelay: `${p.delay}s`,
-            animationDuration: `${p.duration}s`,
-            animationIterationCount: 'infinite',
-            animationTimingFunction: 'linear',
-            top: '-5%',
-            opacity: 0.65,
-            '--drift': `${p.windSpeed}px`
-          }}
-        >
-          {p.type === 'tulip' ? (
-            /* Elegant Tulip Petal SVG shape */
-            <svg viewBox="0 0 24 24" fill="currentColor">
+      {petals.map(p => {
+        let content = null;
+        if (p.type === 'star') {
+          content = (
+            <svg viewBox="0 0 24 24" fill="currentColor" className="text-yellow-400/80">
+              <path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9Z"/>
+            </svg>
+          );
+        } else if (p.type === 'confetti') {
+          const colors = ['#FF6B6B','#4DABF7','#51CF66','#FCC419','#FF922B','#B197FC'];
+          content = <div className="w-full h-full rounded-sm opacity-80" style={{ backgroundColor: colors[p.id % colors.length] }} />;
+        } else if (p.type === 'cap') {
+          content = (
+            <svg viewBox="0 0 24 24" fill="currentColor" className="text-indigo-200/70">
+              <path d="M12 2L2 7L12 12L22 7L12 2ZM22 10v6c0 2-4 3.5-10 3.5S2 18 2 16v-6"/>
+            </svg>
+          );
+        } else if (p.type === 'sun') {
+          content = (
+            <svg viewBox="0 0 24 24" fill="currentColor" className="text-amber-300/80">
+              <circle cx="12" cy="12" r="5"/>
+              <path stroke="currentColor" strokeWidth="2" d="M12 2v2M12 20v2M4 12H2M22 12h-2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4l1.4-1.4M17 7l1.4-1.4"/>
+            </svg>
+          );
+        } else if (p.type === 'sunflower') {
+          content = (
+            <svg viewBox="0 0 24 24" fill="currentColor" className="text-yellow-500/80">
+              <circle cx="12" cy="12" r="4" fill="#5C3D2E"/>
+              <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2.5" strokeDasharray="3 1.5"/>
+            </svg>
+          );
+        } else if (p.type === 'plane') {
+          content = (
+            <svg viewBox="0 0 24 24" fill="currentColor" className="text-blue-300/60">
+              <path d="M2 21L23 12L2 3v7l15 2-15 2v7z"/>
+            </svg>
+          );
+        } else if (p.type === 'heart') {
+          content = (
+            <svg viewBox="0 0 24 24" fill="currentColor" className="text-rose-400/80">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+          );
+        } else if (p.type === 'tulip') {
+          content = (
+            <svg viewBox="0 0 24 24" fill="currentColor" className="text-rose-300/80">
               <path d="M12 2C9.5 7 7 11 7 15C7 18.5 9 21 12 21C15 21 17 18.5 17 15C17 11 14.5 7 12 2Z" />
             </svg>
-          ) : (
-            /* Elegant Rose Petal SVG shape */
-            <svg viewBox="0 0 24 24" fill="currentColor">
+          );
+        } else {
+          content = (
+            <svg viewBox="0 0 24 24" fill="currentColor" className="text-rose-600/80">
               <path d="M12 3C7 3 4 8 4 13C4 18 8 21 12 21C16 21 20 18 20 13C20 8 17 3 12 3Z" />
             </svg>
-          )}
-        </span>
-      ))}
+          );
+        }
+
+        return (
+          <span
+            key={p.id}
+            className="absolute animate-fall-petal"
+            style={{
+              left: `${p.left}%`,
+              width: `${p.size}px`,
+              height: `${p.size}px`,
+              animationDelay: `${p.delay}s`,
+              animationDuration: `${p.duration}s`,
+              animationIterationCount: 'infinite',
+              animationTimingFunction: 'linear',
+              top: '-5%',
+              opacity: 0.65,
+              '--drift': `${p.windSpeed}px`
+            }}
+          >
+            {content}
+          </span>
+        );
+      })}
     </div>
   );
 };
@@ -966,11 +1070,18 @@ export default function GiftPage({ preview = false }) {
         {stage === 6 && (
           <div 
             className={`gift-canvas stage-fade-target absolute inset-0 overflow-y-auto px-4 py-8 md:p-12 relative ${
-              giftPrivate?.sticker_theme === 'red-valentine' ? 'bg-crimson-crumpled' : giftPrivate?.sticker_theme === 'soft-floral' ? 'bg-stone-100' : 'bg-indigo-50/50'
+              giftPrivate?.sticker_theme === 'red-valentine' ? 'bg-crimson-crumpled' :
+              giftPrivate?.sticker_theme === 'soft-floral' ? 'bg-stone-100' :
+              giftPrivate?.sticker_theme === 'golden-birthday' ? 'bg-golden-birthday' :
+              giftPrivate?.sticker_theme === 'rose-anniversary' ? 'bg-rose-anniversary' :
+              giftPrivate?.sticker_theme === 'graduation-star' ? 'bg-graduation-star' :
+              giftPrivate?.sticker_theme === 'friendship-sunshine' ? 'bg-friendship-sunshine' :
+              giftPrivate?.sticker_theme === 'long-distance' ? 'bg-long-distance' :
+              'bg-indigo-50/50'
             }`}
           >
             {/* Falling cozy tulips/roses background petals breeze */}
-            <FallingPetals />
+            <FallingPetals theme={giftPrivate?.sticker_theme} />
 
             {/* Background side SVG flowers */}
             <div className="absolute inset-0 pointer-events-none select-none overflow-hidden z-10">
@@ -1004,6 +1115,19 @@ export default function GiftPage({ preview = false }) {
 
             {/* Scrapbook Stickers Layer — z-10, dynamic floating animations, stretches with scroll */}
             <div className="absolute inset-0 pointer-events-none select-none z-10 opacity-90">
+              {/* Theme specific decorations */}
+              {giftPrivate?.sticker_theme && getThemeDecorations(giftPrivate.sticker_theme).map((dec, i) => (
+                <div 
+                  key={i}
+                  style={{ ...dec.style, position: 'absolute', pointerEvents: 'none', userSelect: 'none', zIndex: 12 }}
+                  className={`select-none pointer-events-none drop-shadow-md transition-transform ${
+                    entranceFinished ? 'animate-float-disco' : ''
+                  }`}
+                >
+                  {dec.text}
+                </div>
+              ))}
+
               <img 
                 src="/assets/disco_ball.png" 
                 alt="Disco ball" 

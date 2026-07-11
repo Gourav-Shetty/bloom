@@ -31,7 +31,12 @@ const BOUQUET_PRESETS = [
 const COLLAGE_THEMES = [
   { id: 'red-valentine', name: 'Red Valentine', bg: 'bg-crimson-crumpled', desc: 'Dark crimson textured paper, retro starry stickers, golden accents' },
   { id: 'soft-floral', name: 'Soft Floral', bg: 'bg-stone-100 border-sage-DEFAULT', desc: 'Warm sage green framing, elegant botanicals, paper notes' },
-  { id: 'pastel-dream', name: 'Pastel Dream', bg: 'bg-indigo-50/50', desc: 'Lilac and powder pink backdrops, floating clouds and cosmic sparkles' }
+  { id: 'pastel-dream', name: 'Pastel Dream', bg: 'bg-indigo-50/50', desc: 'Lilac and powder pink backdrops, floating clouds and cosmic sparkles' },
+  { id: 'golden-birthday', name: 'Golden Birthday', bg: 'bg-golden-birthday', desc: 'Warm golden paper, birthday sprinkles, floating stars and confetti' },
+  { id: 'rose-anniversary', name: 'Rose Anniversary', bg: 'bg-rose-anniversary', desc: 'Elegant rose gold backdrop, romantic string lights, double hearts' },
+  { id: 'graduation-star', name: 'Graduation Star', bg: 'bg-graduation-star', desc: 'Midnight navy blue sky, floating graduation caps and golden sparkles' },
+  { id: 'friendship-sunshine', name: 'Friendship Sunshine', bg: 'bg-friendship-sunshine', desc: 'Bright mint and sunshine yellow tones, smiling rays and sunflowers' },
+  { id: 'long-distance', name: 'Long-Distance airmail', bg: 'bg-long-distance', desc: 'Retro airmail stripes envelope frame, traveling planes, global map markers' }
 ];
 
 export default function ComposePage() {
