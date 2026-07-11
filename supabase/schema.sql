@@ -13,7 +13,10 @@ CREATE TABLE gifts (
   spotify_track_id TEXT,
   scheduled_for TIMESTAMP WITH TIME ZONE,
   opened_at TIMESTAMP WITH TIME ZONE,
-  replay_count INTEGER DEFAULT 0
+  replay_count INTEGER DEFAULT 0,
+  music_played_at TIMESTAMP WITH TIME ZONE,
+  reveal_completed_at TIMESTAMP WITH TIME ZONE,
+  photos_scratched_count INTEGER DEFAULT 0
 );
 
 CREATE TABLE photos (

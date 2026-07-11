@@ -498,6 +498,54 @@ export default function GiftPage({ preview = false }) {
 
   const audioRef = useRef(null);
 
+  // Analytics/metrics states & trackers
+  const [scratchedPhotos, setScratchedPhotos] = useState(new Set());
+
+  const handlePhotoScratch = async (photoIndex) => {
+    if (scratchedPhotos.has(photoIndex)) return;
+    const nextSet = new Set(scratchedPhotos).add(photoIndex);
+    setScratchedPhotos(nextSet);
+
+    const giftId = giftPrivate?.id || id;
+    const scratchCount = nextSet.size;
+
+    try {
+      const updates = { photos_scratched_count: scratchCount };
+      if (scratchCount === photos.length && photos.length > 0) {
+        updates.reveal_completed_at = new Date().toISOString();
+      }
+
+      await supabase
+        .from('gifts')
+        .update(updates)
+        .eq('id', giftId);
+
+      setGiftPrivate(prev => ({
+        ...prev,
+        ...updates
+      }));
+    } catch (e) {
+      console.warn("Failed to update scratch metrics:", e);
+    }
+  };
+
+  const handleAudioPlay = async () => {
+    setIsPlaying(true);
+    if (giftPrivate && !giftPrivate.music_played_at) {
+      const now = new Date().toISOString();
+      const giftId = giftPrivate.id;
+      try {
+        await supabase
+          .from('gifts')
+          .update({ music_played_at: now })
+          .eq('id', giftId);
+        setGiftPrivate(prev => ({ ...prev, music_played_at: now }));
+      } catch (e) {
+        console.warn("Failed to record music play metric:", e);
+      }
+    }
+  };
+
   // 1. Fetch Track Details (Spotify + iTunes Search preview fallback)
   const fetchTrackDetails = async (trackId) => {
     if (!trackId) return;
@@ -698,6 +746,20 @@ export default function GiftPage({ preview = false }) {
 
       setGiftPrivate(data);
 
+      // Record first opened_at metric if not already set
+      if (!data.opened_at) {
+        const now = new Date().toISOString();
+        try {
+          await supabase
+            .from('gifts')
+            .update({ opened_at: now })
+            .eq('id', giftId);
+          data.opened_at = now;
+        } catch (e) {
+          console.warn("Failed to update opened_at metric:", e);
+        }
+      }
+
       // Load Photos
       const { data: photoData } = await supabase
         .from('photos')
@@ -853,7 +915,7 @@ export default function GiftPage({ preview = false }) {
     }
   }, [stage]);
 
-  const handleReplay = () => {
+  const handleReplay = async () => {
     if (audioRef.current) {
       audioRef.current.pause();
     }
@@ -862,6 +924,25 @@ export default function GiftPage({ preview = false }) {
     setStage(1);
     setBypassPin(false);
     setEntranceFinished(false);
+
+    // Increment replay count in DB
+    const giftId = giftPublic?.id || id;
+    try {
+      const nextReplayCount = (giftPrivate?.replay_count || 0) + 1;
+      await supabase
+        .from('gifts')
+        .update({ replay_count: nextReplayCount })
+        .eq('id', giftId);
+      if (giftPrivate) {
+        setGiftPrivate(prev => ({
+          ...prev,
+          replay_count: nextReplayCount
+        }));
+      }
+    } catch (e) {
+      console.warn("Failed to increment replay count:", e);
+    }
+
     setTimeout(() => {
       setStage(giftPublic?.scheduled_for ? 2 : 3);
     }, 1500);
@@ -1330,6 +1411,7 @@ export default function GiftPage({ preview = false }) {
                       <ScratchPhoto 
                         imageSrc={photos[2].signedUrl} 
                         orderIndex={photos[2].order_index} 
+                        onReveal={() => handlePhotoScratch(2)}
                       />
                     </div>
                   )}
@@ -1340,6 +1422,7 @@ export default function GiftPage({ preview = false }) {
                       <ScratchPhoto 
                         imageSrc={photos[4].signedUrl} 
                         orderIndex={photos[4].order_index} 
+                        onReveal={() => handlePhotoScratch(4)}
                       />
                     </div>
                   )}
@@ -1353,6 +1436,7 @@ export default function GiftPage({ preview = false }) {
                       <ScratchPhoto 
                         imageSrc={photos[0].signedUrl} 
                         orderIndex={photos[0].order_index} 
+                        onReveal={() => handlePhotoScratch(0)}
                       />
                     </div>
                   )}
@@ -1448,7 +1532,7 @@ export default function GiftPage({ preview = false }) {
                               src={audioUrl}
                               loop
                               autoPlay
-                              onPlay={() => setIsPlaying(true)}
+                              onPlay={handleAudioPlay}
                               onPause={() => setIsPlaying(false)}
                             />
                           </div>
@@ -1474,6 +1558,7 @@ export default function GiftPage({ preview = false }) {
                       <ScratchPhoto 
                         imageSrc={photos[5].signedUrl} 
                         orderIndex={photos[5].order_index} 
+                        onReveal={() => handlePhotoScratch(5)}
                       />
                     </div>
                   )}
@@ -1487,6 +1572,7 @@ export default function GiftPage({ preview = false }) {
                       <ScratchPhoto 
                         imageSrc={photos[1].signedUrl} 
                         orderIndex={photos[1].order_index} 
+                        onReveal={() => handlePhotoScratch(1)}
                       />
                     </div>
                   )}
@@ -1497,6 +1583,7 @@ export default function GiftPage({ preview = false }) {
                       <ScratchPhoto 
                         imageSrc={photos[3].signedUrl} 
                         orderIndex={photos[3].order_index} 
+                        onReveal={() => handlePhotoScratch(3)}
                       />
                     </div>
                   )}

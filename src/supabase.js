@@ -214,15 +214,24 @@ class MockTable {
 
   async update(values) {
     return {
-      eq: (column, value) => {
+      eq: async (column, value) => {
         if (this.table === 'gifts') {
           const match = Object.values(mockDb.gifts).find(item => item[column] === value);
           if (match) {
             Object.assign(match, values);
             saveMockDb();
+            try {
+              await fetch('/api/mock-db', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type: 'gift', data: match })
+              });
+            } catch (e) {
+              console.warn("Failed to POST update to server DB:", e);
+            }
           }
         }
-        return Promise.resolve({ error: null });
+        return { error: null };
       }
     };
   }

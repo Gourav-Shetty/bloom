@@ -2,7 +2,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Sparkles } from 'lucide-react';
 
-export default function ScratchPhoto({ imageSrc, orderIndex }) {
+export default function ScratchPhoto({ imageSrc, orderIndex, onReveal }) {
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
   const [isRevealed, setIsRevealed] = useState(false); // hides canvas completely (display: none)
@@ -125,6 +125,9 @@ export default function ScratchPhoto({ imageSrc, orderIndex }) {
       origin: { y: 0.8 },
       colors: ['#6E1B24', '#C99E66', '#A4B494', '#FFFDD0']
     });
+    if (onReveal) {
+      onReveal();
+    }
   };
 
   const handleStart = (e) => {
