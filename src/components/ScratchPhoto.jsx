@@ -1,6 +1,7 @@
-import React, { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Sparkles } from 'lucide-react';
+import { REVEAL_THRESHOLD, scratchPercentage } from '../lib/scratch';
 
 export default function ScratchPhoto({ imageSrc, orderIndex, onReveal }) {
   const canvasRef = useRef(null);
@@ -99,20 +100,15 @@ export default function ScratchPhoto({ imageSrc, orderIndex, onReveal }) {
 
     const imgData = ctx.getImageData(0, 0, width, height);
     const pixels = imgData.data;
-    let erasedCount = 0;
-    const step = 4;
 
-    for (let i = 3; i < pixels.length; i += step * 4) {
-      if (pixels[i] === 0) {
-        erasedCount++;
-      }
+    // scratchPercentage samples an alpha channel: one byte per pixel.
+    const alpha = new Uint8ClampedArray(pixels.length / 4);
+    for (let i = 0; i < alpha.length; i++) {
+      alpha[i] = pixels[i * 4 + 3];
     }
 
-    const totalSamplePixels = pixels.length / (step * 16);
-    const percentage = erasedCount / totalSamplePixels;
-
     // Reveal when 30% or more is scratched (auto-complete)
-    if (percentage > 0.3) {
+    if (scratchPercentage(alpha) > REVEAL_THRESHOLD) {
       revealCard();
     }
   };

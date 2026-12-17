@@ -2,7 +2,7 @@ import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
 const ComposePage = React.lazy(() => import('./pages/ComposePage'));
-const GiftPage = React.lazy(() => import('./pages/GiftPage'));
+const GiftPage = React.lazy(() => import('./features/gift/GiftPage'));
 
 function App() {
   return (
