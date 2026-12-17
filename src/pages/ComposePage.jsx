@@ -235,29 +235,29 @@ export default function ComposePage() {
   return (
     <div 
       className="min-h-screen py-12 px-4 flex flex-col items-center justify-center relative overflow-hidden select-none bg-cover bg-center"
-      style={{ backgroundImage: 'linear-gradient(rgba(242, 234, 217, 0.78), rgba(242, 234, 217, 0.68)), url(/assets/wallpaper.png)' }}
+      style={{ backgroundImage: 'linear-gradient(rgba(242, 234, 217, 0.78), rgba(242, 234, 217, 0.68)), url(/assets/wallpaper.webp)' }}
     >
       
       {/* Corner decorative flowers (watercolor tulips - her favorite!) */}
       <img 
-        src="/assets/tulips.png" 
+        src="/assets/tulips.webp" 
         alt="watercolor tulips bottom left" 
         className="absolute bottom-[-8%] left-[-8%] w-72 h-72 object-contain opacity-45 pointer-events-none select-none rotate-[20deg] -z-10" 
       />
       <img 
-        src="/assets/tulips.png" 
+        src="/assets/tulips.webp" 
         alt="watercolor tulips top right" 
         className="absolute top-[-8%] right-[-8%] w-72 h-72 object-contain opacity-45 pointer-events-none select-none rotate-[-160deg] -z-10" 
       />
 
       {/* Taped-on stickers peeking from behind the form card */}
       <img 
-        src="/assets/cat.png" 
+        src="/assets/cat.webp" 
         alt="Cat sticker decoration" 
         className="absolute bottom-[20px] left-[-35px] w-24 h-24 object-contain rotate-[-12deg] z-20 drop-shadow-md pointer-events-none select-none hidden md:block" 
       />
       <img 
-        src="/assets/teddy_bear.png" 
+        src="/assets/teddy_bear.webp" 
         alt="Teddy bear decoration" 
         className="absolute top-[-40px] right-[-30px] w-26 h-26 object-contain rotate-[15deg] z-0 drop-shadow-md pointer-events-none select-none hidden md:block" 
       />

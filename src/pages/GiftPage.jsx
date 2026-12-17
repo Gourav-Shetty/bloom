@@ -3,11 +3,11 @@ import { useParams } from 'react-router-dom';
 import { supabase, sha256, generateUUID } from '../lib/supabase';
 import { gsap } from 'gsap';
 import ScratchPhoto from '../components/ScratchPhoto';
-import birdsPng from '../assets/birds.png';
-import jellyfishPng from '../assets/jellyfish.png';
-import browniePng from '../assets/brownie.png';
-import whiteChocolatePng from '../assets/whitechocolate.png';
-import tulipsPng from '../assets/tulips.png';
+import birdsWebp from '../assets/birds.webp';
+import jellyfishWebp from '../assets/jellyfish.webp';
+import brownieWebp from '../assets/brownie.webp';
+import whiteChocolateWebp from '../assets/whitechocolate.webp';
+import tulipsWebp from '../assets/tulips.webp';
 import { 
   Lock, 
   RotateCcw, 
@@ -590,7 +590,7 @@ export default function GiftPage({ preview = false }) {
   }, [audioUrl]);
 
   // Log sticker asset imports to help with debugging
-  console.log("Stickers loaded paths:", { birdsPng, jellyfishPng, browniePng, whiteChocolatePng });
+  console.log("Stickers loaded paths:", { birdsWebp, jellyfishWebp, brownieWebp, whiteChocolateWebp });
 
   const togglePlay = () => {
     if (!audioRef.current) return;
@@ -1024,7 +1024,7 @@ export default function GiftPage({ preview = false }) {
         {stage === 3 && (
           <div 
             className="stage-fade-target absolute inset-0 flex items-center justify-center bg-cover bg-center px-4"
-            style={{ backgroundImage: `linear-gradient(rgba(255, 253, 246, 0.6), rgba(255, 253, 246, 0.45)), url(/assets/wallpaper.png)` }}
+            style={{ backgroundImage: `linear-gradient(rgba(255, 253, 246, 0.6), rgba(255, 253, 246, 0.45)), url(/assets/wallpaper.webp)` }}
           >
             <div className="w-full max-w-xs bg-parchment rounded-2xl p-6 shadow-xl border border-tan/30 text-center space-y-6">
               <div className="space-y-1">
@@ -1095,7 +1095,7 @@ export default function GiftPage({ preview = false }) {
             <div className="text-center space-y-6 max-w-sm">
               <div className="relative w-64 h-[350px] mx-auto flex items-center justify-center overflow-hidden">
                 <img 
-                  src={giftPublic?.bouquet_style === 'spring-tulips' ? '/assets/tulips.png' : '/assets/bouquet.png'} 
+                  src={giftPublic?.bouquet_style === 'spring-tulips' ? '/assets/tulips.webp' : '/assets/bouquet.webp'} 
                   alt="Illustrated Bouquet" 
                   className="single-bouquet-img w-full h-full object-contain pointer-events-none drop-shadow-2xl" 
                 />
@@ -1210,7 +1210,7 @@ export default function GiftPage({ preview = false }) {
               ))}
 
               <img 
-                src="/assets/disco_ball.png" 
+                src="/assets/disco_ball.webp" 
                 alt="Disco ball" 
                 data-rot="-12"
                 className={`scrapbook-sticker absolute top-[12%] left-[16%] w-24 h-24 rotate-[-12deg] ${
@@ -1218,7 +1218,7 @@ export default function GiftPage({ preview = false }) {
                 }`}
               />
               <img 
-                src="/assets/teddy_bear.png" 
+                src="/assets/teddy_bear.webp" 
                 alt="Teddy bear" 
                 data-rot="15"
                 className={`scrapbook-sticker absolute top-[48%] right-[10%] w-28 h-28 rotate-[15deg] ${
@@ -1226,7 +1226,7 @@ export default function GiftPage({ preview = false }) {
                 }`}
               />
               <img 
-                src="/assets/cat.png" 
+                src="/assets/cat.webp" 
                 alt="Cat sticker" 
                 data-rot="5"
                 className={`scrapbook-sticker absolute bottom-[28%] left-[18%] w-26 h-26 rotate-[5deg] ${
@@ -1236,7 +1236,7 @@ export default function GiftPage({ preview = false }) {
 
               {/* Smaller copies of stickers to fill empty spaces */}
               <img 
-                src="/assets/disco_ball.png" 
+                src="/assets/disco_ball.webp" 
                 alt="Disco ball echo" 
                 data-rot="8"
                 className={`scrapbook-sticker absolute bottom-[22%] right-[16%] rotate-[8deg] ${
@@ -1245,7 +1245,7 @@ export default function GiftPage({ preview = false }) {
                 style={{ width: '80px' }}
               />
               <img 
-                src="/assets/teddy_bear.png" 
+                src="/assets/teddy_bear.webp" 
                 alt="Teddy bear echo" 
                 data-rot="-10"
                 className={`scrapbook-sticker absolute top-[25%] left-[12%] rotate-[-10deg] ${
@@ -1254,7 +1254,7 @@ export default function GiftPage({ preview = false }) {
                 style={{ width: '80px' }}
               />
               <img 
-                src="/assets/cat.png" 
+                src="/assets/cat.webp" 
                 alt="Cat sticker echo" 
                 data-rot="12"
                 className={`scrapbook-sticker absolute top-[15%] right-[18%] rotate-[12deg] ${
@@ -1265,7 +1265,7 @@ export default function GiftPage({ preview = false }) {
 
               {/* New Watercolor Sticker Assets */}
               <img 
-                src={birdsPng} 
+                src={birdsWebp} 
                 alt="Watercolour Birds"
                 className={`sticker-birds absolute ${
                   entranceFinished ? 'animate-float-birds' : ''
@@ -1273,7 +1273,7 @@ export default function GiftPage({ preview = false }) {
                 style={{ position: 'absolute', top: '8%', left: '4%', width: '180px', transform: 'rotate(-8deg)', opacity: 0.92 }}
               />
               <img 
-                src={jellyfishPng} 
+                src={jellyfishWebp} 
                 alt="Watercolour Jellyfish"
                 className={`sticker-jellyfish absolute ${
                   entranceFinished ? 'animate-float-jellyfish' : ''
@@ -1281,7 +1281,7 @@ export default function GiftPage({ preview = false }) {
                 style={{ position: 'absolute', top: '38%', right: '3%', width: '140px', transform: 'rotate(6deg)', opacity: 0.88 }}
               />
               <img 
-                src={browniePng} 
+                src={brownieWebp} 
                 alt="Watercolour Brownie"
                 className={`sticker-brownie absolute ${
                   entranceFinished ? 'animate-float-brownie' : ''
@@ -1289,7 +1289,7 @@ export default function GiftPage({ preview = false }) {
                 style={{ position: 'absolute', bottom: '18%', left: '6%', width: '130px', transform: 'rotate(-5deg)' }}
               />
               <img 
-                src={whiteChocolatePng} 
+                src={whiteChocolateWebp} 
                 alt="Watercolour White Chocolate"
                 className={`sticker-whitechoc absolute ${
                   entranceFinished ? 'animate-float-whitechoc' : ''
@@ -1297,7 +1297,7 @@ export default function GiftPage({ preview = false }) {
                 style={{ position: 'absolute', bottom: '8%', right: '5%', width: '120px', transform: 'rotate(10deg)' }}
               />
               <img 
-                src={tulipsPng} 
+                src={tulipsWebp} 
                 alt="Watercolour Tulips"
                 className={`sticker-tulips-1 absolute ${
                   entranceFinished ? 'animate-float-tulips-1' : ''
@@ -1305,7 +1305,7 @@ export default function GiftPage({ preview = false }) {
                 style={{ position: 'absolute', top: '22%', left: '3%', width: '140px', transform: 'rotate(12deg)', opacity: 0.95 }}
               />
               <img 
-                src={tulipsPng} 
+                src={tulipsWebp} 
                 alt="Watercolour Tulips Echo"
                 className={`sticker-tulips-2 absolute ${
                   entranceFinished ? 'animate-float-tulips-2' : ''
@@ -1387,7 +1387,7 @@ export default function GiftPage({ preview = false }) {
                   <div className="scroll-letter-container w-full relative rounded-xl p-8 bg-scroll-dark shadow-2xl border border-stone-900">
                     {/* Pressed Tulip on Scroll corner */}
                     <img 
-                      src="/assets/tulips.png" 
+                      src="/assets/tulips.webp" 
                       alt="Pressed Tulip" 
                       className="absolute -top-6 -right-6 w-16 h-16 object-contain rotate-[25deg] pointer-events-none drop-shadow-md z-30" 
                     />
@@ -1471,7 +1471,7 @@ export default function GiftPage({ preview = false }) {
                                 <div className="absolute inset-8 rounded-full border border-stone-800 opacity-45" />
                                 <div className="absolute inset-12 rounded-full border border-stone-800 opacity-50" />
                                 <img 
-                                  src={albumCover || "/assets/tulips.png"} 
+                                  src={albumCover || "/assets/tulips.webp"} 
                                   alt="Album Cover" 
                                   className="w-12 h-12 rounded-full object-cover border border-stone-950 z-10" 
                                 />

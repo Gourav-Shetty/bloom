@@ -61,12 +61,12 @@ She opens the link and moves through six moments:
 <div align="center">
 
 **Scrapbook Crafting Table (Compose)**
-![Compose Page](public/assets/screenshot1.png)
+![Compose Page](docs/screenshots/screenshot1.png)
 
 <br/>
 
 **Scattered Memory Collage Board (Gift)**
-![Memory Collage](public/assets/screenshot3.png)
+![Memory Collage](docs/screenshots/screenshot3.png)
 
 </div>
 
@@ -172,8 +172,10 @@ VITE_SUPABASE_ANON_KEY=your_anon_key_here
 
 ```
 bloom/
+├── docs/
+│   └── screenshots/          # README preview images
 ├── public/
-│   ├── assets/               # Watercolor stickers, wallpaper, screenshots
+│   ├── assets/               # Watercolor stickers and wallpaper
 │   ├── manifest.webmanifest  # PWA manifest
 │   └── sw.js                 # Service worker (cache-first)
 ├── src/

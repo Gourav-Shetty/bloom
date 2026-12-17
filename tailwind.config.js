@@ -31,7 +31,7 @@ export default {
       fontFamily: {
         serif: ['"Playfair Display"', 'serif'],
         sans: ['"Outfit"', '"Inter"', 'sans-serif'],
-        script: ['"Dancing Script"', '"Marck Script"', '"Satisfy"', 'cursive'],
+        script: ['"Dancing Script"', 'cursive'],
       }
     },
   },

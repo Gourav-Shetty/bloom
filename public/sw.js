@@ -6,12 +6,12 @@ const ASSETS = [
   '/src/App.jsx',
   '/src/index.css',
   '/assets/wreath.png',
-  '/assets/wallpaper.png',
-  '/assets/giftbox.png',
-  '/assets/bouquet_wrapper.png',
-  '/assets/disco_ball.png',
-  '/assets/teddy_bear.png',
-  '/assets/cat.png',
+  '/assets/wallpaper.webp',
+  '/assets/giftbox.webp',
+  '/assets/bouquet_wrapper.webp',
+  '/assets/disco_ball.webp',
+  '/assets/teddy_bear.webp',
+  '/assets/cat.webp',
   '/manifest.webmanifest'
 ];
 
