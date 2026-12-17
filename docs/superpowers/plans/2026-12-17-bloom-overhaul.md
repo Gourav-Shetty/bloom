@@ -121,6 +121,7 @@ export interface GiftPhoto { id: string; gift_id: string; storage_path: string; 
 
 export type BackendMode = 'supabase' | 'mock' | 'error'
 export function resolveBackendMode(opts: { isDev: boolean; hasEnv: boolean }): BackendMode
+export type BloomClient = SupabaseClient & { isMock?: boolean }
 export const supabase // SupabaseClient when real, mock client in dev-only fallback
 export const BUCKET = 'photos'
 ```
