@@ -323,13 +323,13 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
           <div className="flex items-center gap-3">
             <button
               onClick={() => { setBypassPin(false); transitionTo({ type: 'JUMP', stage: 'lock' }) }}
-              className={`px-3 py-1 rounded transition-colors ${!bypassPin && stage !== 'collage' ? 'bg-crimson border border-tan-light text-white font-bold' : 'bg-transparent text-stone-300 hover:text-white'}`}
+              className={`px-3 py-1 rounded-sm transition-colors ${!bypassPin && stage !== 'collage' ? 'bg-crimson border border-tan-light text-white font-bold' : 'bg-transparent text-stone-300 hover:text-white'}`}
             >
               Lock Pad (Full Flow)
             </button>
             <button
               onClick={() => setBypassPin(true)}
-              className={`px-3 py-1 rounded transition-colors ${bypassPin || stage === 'collage' ? 'bg-crimson border border-tan-light text-white font-bold' : 'bg-transparent text-stone-300 hover:text-white'}`}
+              className={`px-3 py-1 rounded-sm transition-colors ${bypassPin || stage === 'collage' ? 'bg-crimson border border-tan-light text-white font-bold' : 'bg-transparent text-stone-300 hover:text-white'}`}
             >
               Bypass PIN (Jump to collage)
             </button>
@@ -338,7 +338,7 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
       )}
 
       {/* Main stage screen */}
-      <div className={`flex-grow flex items-center justify-center relative min-h-[500px] ${stage === 'collage' ? '' : 'p-4'}`}>
+      <div className={`grow flex items-center justify-center relative min-h-[500px] ${stage === 'collage' ? '' : 'p-4'}`}>
 
         {/* Stage 1: Loading Wreath Spinner */}
         {stage === 'loading' && <LoadingStage />}

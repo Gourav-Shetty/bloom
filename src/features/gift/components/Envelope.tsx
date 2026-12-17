@@ -89,13 +89,13 @@ export default function Envelope({ monogram, onOpen }: EnvelopeProps) {
       />
 
       {/* Envelope interior letter (peek) */}
-      <div className="absolute inset-4 bg-parchment rounded shadow-inner flex items-center justify-center font-serif text-[10px] text-stone-400">
+      <div className="absolute inset-4 bg-parchment rounded-sm shadow-inner flex items-center justify-center font-serif text-[10px] text-stone-400">
         PEEK IN...
       </div>
 
       {/* Bottom pocket of envelope */}
       <div
-        className="absolute inset-0 bg-gradient-to-t from-cream-dark to-cream border-t border-tan/10 z-20"
+        className="absolute inset-0 bg-linear-to-t from-cream-dark to-cream border-t border-tan/10 z-20"
         style={{
           clipPath: 'polygon(0% 40%, 100% 40%, 100% 100%, 0% 100%)',
         }}
@@ -109,7 +109,7 @@ export default function Envelope({ monogram, onOpen }: EnvelopeProps) {
       >
         {/* Left Seal Half */}
         <div
-          className="wax-seal-left absolute inset-0 bg-gradient-to-br from-red-700 via-crimson to-crimson-dark border border-red-800 shadow-md flex items-center justify-center overflow-hidden"
+          className="wax-seal-left absolute inset-0 bg-linear-to-br from-red-700 via-crimson to-crimson-dark border border-red-800 shadow-md flex items-center justify-center overflow-hidden"
           style={{
             clipPath: 'polygon(0% 0%, 50% 0%, 50% 100%, 0% 100%, 15% 90%, 5% 50%)',
             borderRadius: '50% 0 0 50%',
@@ -124,7 +124,7 @@ export default function Envelope({ monogram, onOpen }: EnvelopeProps) {
 
         {/* Right Seal Half */}
         <div
-          className="wax-seal-right absolute inset-0 bg-gradient-to-br from-red-700 via-crimson to-crimson-dark border border-red-800 shadow-md flex items-center justify-center overflow-hidden"
+          className="wax-seal-right absolute inset-0 bg-linear-to-br from-red-700 via-crimson to-crimson-dark border border-red-800 shadow-md flex items-center justify-center overflow-hidden"
           style={{
             clipPath: 'polygon(50% 0%, 100% 0%, 95% 50%, 85% 90%, 50% 100%)',
             borderRadius: '0 50% 50% 0',
@@ -138,7 +138,7 @@ export default function Envelope({ monogram, onOpen }: EnvelopeProps) {
         </div>
 
         {/* Small gold sparkle stamp label */}
-        <div className="absolute bottom-[-16px] bg-crimson-dark border border-tan/30 text-amber-200 text-[8px] font-sans font-bold tracking-widest px-2 py-0.5 rounded shadow pointer-events-none uppercase">
+        <div className="absolute bottom-[-16px] bg-crimson-dark border border-tan/30 text-amber-200 text-[8px] font-sans font-bold tracking-widest px-2 py-0.5 rounded-sm shadow-sm pointer-events-none uppercase">
           tap seal
         </div>
       </div>

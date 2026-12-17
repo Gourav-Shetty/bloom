@@ -1,6 +1,28 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@theme {
+  /* Brand palette */
+  --color-cream: #FFFDD0;
+  --color-cream-light: #FFFDF6;
+  --color-cream-dark: #F2ECD9;
+
+  --color-crimson: #6E1B24;
+  --color-crimson-light: #9E2A2B;
+  --color-crimson-dark: #3E0B11;
+
+  --color-sage: #728C69;
+  --color-sage-light: #A4B494;
+  --color-sage-dark: #4B5E43;
+
+  --color-tan: #C99E66;
+  --color-tan-light: #E6C594;
+  --color-tan-dark: #966E3A;
+
+  /* Typography */
+  --font-serif: "Playfair Display", serif;
+  --font-sans: "Outfit", "Inter", sans-serif;
+  --font-script: "Dancing Script", cursive;
+}
 
 html, body, #root {
   margin: 0;
@@ -16,6 +38,15 @@ html, body, #root {
 }
 
 @layer base {
+  /* Preserve the v3 default border color (v4 defaults to currentColor). */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+
   body {
     @apply bg-cream-light font-sans text-stone-800 antialiased overflow-x-hidden;
     margin: 0;

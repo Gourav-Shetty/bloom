@@ -27,7 +27,7 @@ export default function StepBouquet({ bouquetStyle, onBouquetStyleChange }: Step
               }`}
             >
               <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-full bg-gradient-to-tr ${preset.color} shadow-inner flex items-center justify-center`}>
+                <div className={`w-10 h-10 rounded-full bg-linear-to-tr ${preset.color} shadow-inner flex items-center justify-center`}>
                   <Flower2 className="w-5 h-5 text-white" />
                 </div>
                 <div>

@@ -41,7 +41,7 @@ export default function PinPad({
             <div
               key={dot}
               className={`w-3.5 h-3.5 rounded-full border border-crimson/50 transition-all duration-150 ${
-                pin.length >= dot ? 'bg-crimson scale-110 shadow-sm' : 'bg-transparent'
+                pin.length >= dot ? 'bg-crimson scale-110 shadow-xs' : 'bg-transparent'
               }`}
             />
           ))}
@@ -59,7 +59,7 @@ export default function PinPad({
             <button
               key={num}
               onClick={() => onKey(num)}
-              className="w-12 h-12 rounded-full border border-tan/30 bg-white/70 hover:bg-white text-stone-700 font-sans font-bold text-lg flex items-center justify-center shadow-sm active:scale-95 transition-all"
+              className="w-12 h-12 rounded-full border border-tan/30 bg-white/70 hover:bg-white text-stone-700 font-sans font-bold text-lg flex items-center justify-center shadow-xs active:scale-95 transition-all"
             >
               {num}
             </button>
@@ -67,13 +67,13 @@ export default function PinPad({
           <div className="w-12 h-12" />
           <button
             onClick={() => onKey(0)}
-            className="w-12 h-12 rounded-full border border-tan/30 bg-white/70 hover:bg-white text-stone-700 font-sans font-bold text-lg flex items-center justify-center shadow-sm active:scale-95 transition-all"
+            className="w-12 h-12 rounded-full border border-tan/30 bg-white/70 hover:bg-white text-stone-700 font-sans font-bold text-lg flex items-center justify-center shadow-xs active:scale-95 transition-all"
           >
             0
           </button>
           <button
             onClick={onDelete}
-            className="w-12 h-12 rounded-full border border-tan/30 bg-white/70 hover:bg-white text-stone-700 font-sans font-medium text-xs flex items-center justify-center shadow-sm active:scale-95 transition-all"
+            className="w-12 h-12 rounded-full border border-tan/30 bg-white/70 hover:bg-white text-stone-700 font-sans font-medium text-xs flex items-center justify-center shadow-xs active:scale-95 transition-all"
           >
             Del
           </button>

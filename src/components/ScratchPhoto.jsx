@@ -167,12 +167,12 @@ export default function ScratchPhoto({ imageSrc, orderIndex, onReveal }) {
     <div 
       ref={containerRef}
       style={{ transform: `rotate(${rotation}deg)` }}
-      className={`bg-white p-3 pb-10 shadow-2xl border border-stone-200/50 transition-all duration-700 ease-out select-none flex-shrink-0 relative w-[240px] ${
+      className={`bg-white p-3 pb-10 shadow-2xl border border-stone-200/50 transition-all duration-700 ease-out select-none shrink-0 relative w-[240px] ${
         isRevealed ? 'scale-[1.02] shadow-2xl' : 'hover:scale-[1.01]'
       }`}
     >
       {/* Decorative Washi Tape */}
-      <div className={`absolute -top-3 left-[28%] w-[75px] h-[22px] ${washiColor} ${washiRotation} backdrop-blur-[0.5px] shadow-sm z-20 pointer-events-none select-none flex items-center justify-center`}
+      <div className={`absolute -top-3 left-[28%] w-[75px] h-[22px] ${washiColor} ${washiRotation} backdrop-blur-[0.5px] shadow-xs z-20 pointer-events-none select-none flex items-center justify-center`}
            style={{
              clipPath: 'polygon(0% 15%, 4% 0%, 96% 0%, 100% 15%, 98% 85%, 100% 100%, 0% 100%, 2% 85%)', // Rough torn edge simulator
              backgroundImage: 'radial-gradient(circle, rgba(255, 255, 255, 0.2) 20%, transparent 20%)',

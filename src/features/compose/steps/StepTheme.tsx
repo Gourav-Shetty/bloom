@@ -26,13 +26,13 @@ export default function StepTheme({ stickerTheme, onStickerThemeChange }: StepTh
                   : 'border-[#D4A0A0]/30 bg-white/50 hover:bg-white hover:border-[#D4A0A0]'
               }`}
             >
-              <div className={`w-12 h-12 rounded-lg border border-tan/30 shadow-inner flex-shrink-0 ${theme.bg}`} />
+              <div className={`w-12 h-12 rounded-lg border border-tan/30 shadow-inner shrink-0 ${theme.bg}`} />
               <div>
                 <h3 className="font-semibold text-stone-800 text-sm">{theme.name}</h3>
                 <p className="text-xs text-stone-500 mt-0.5">{theme.desc}</p>
               </div>
               {isSelected && (
-                <div className="ml-auto bg-[#6B0F1A] text-white p-1 rounded-full shadow">
+                <div className="ml-auto bg-[#6B0F1A] text-white p-1 rounded-full shadow-sm">
                   <Check className="w-4 h-4" />
                 </div>
               )}

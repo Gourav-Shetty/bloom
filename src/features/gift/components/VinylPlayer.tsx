@@ -151,7 +151,7 @@ export default function VinylPlayer({ trackId, onPlay }: VinylPlayerProps) {
           <div className="flex items-center justify-center gap-4 w-full pt-1">
             <button
               onClick={togglePlay}
-              className="w-10 h-10 rounded-full bg-crimson hover:bg-crimson-light text-white flex items-center justify-center shadow transition-all active:scale-95 animate-heartbeat"
+              className="w-10 h-10 rounded-full bg-crimson hover:bg-crimson-light text-white flex items-center justify-center shadow-sm transition-all active:scale-95 animate-heartbeat"
             >
               {isPlaying ? (
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">

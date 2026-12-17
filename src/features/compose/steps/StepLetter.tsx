@@ -25,7 +25,7 @@ export default function StepLetter({ monogram, message, onMessageChange }: StepL
           onChange={(e) => onMessageChange(e.target.value)}
           placeholder="My dearest... write your letters, secrets, and declarations here."
           rows={8}
-          className="w-full bg-transparent border-0 outline-none text-white font-script text-2xl tracking-wider leading-relaxed placeholder-stone-600 resize-none text-center focus:ring-0"
+          className="w-full bg-transparent border-0 outline-hidden text-white font-script text-2xl tracking-wider leading-relaxed placeholder-stone-600 resize-none text-center focus:ring-0"
         />
         <div className="text-center mt-4 text-xs text-stone-600 font-sans">
           Rendered on a dark parchment scroll with matching font colors

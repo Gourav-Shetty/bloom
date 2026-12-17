@@ -225,15 +225,15 @@ export default function ComposePage() {
       />
 
       {/* Main card styled as clipboard/parchment scrapbook page, slightly rotated */}
-      <div className="w-full max-w-2xl bg-parchment rounded-sm shadow-2xl border border-tan/30 p-8 md:p-10 relative z-10 rotate-[-0.8deg] select-none">
+      <div className="w-full max-w-2xl bg-parchment rounded-xs shadow-2xl border border-tan/30 p-8 md:p-10 relative z-10 rotate-[-0.8deg] select-none">
 
         {/* Large corner washi tapes holding the page down */}
         <div
-          className="absolute -top-4 -left-6 w-28 h-7 bg-rose-200/50 rotate-[-15deg] shadow-sm z-30 pointer-events-none select-none border-l border-r border-dashed border-white/40"
+          className="absolute -top-4 -left-6 w-28 h-7 bg-rose-200/50 rotate-[-15deg] shadow-xs z-30 pointer-events-none select-none border-l border-r border-dashed border-white/40"
           style={{ clipPath: 'polygon(0% 12%, 4% 0%, 96% 0%, 100% 12%, 98% 88%, 100% 100%, 0% 100%, 2% 88%)' }}
         />
         <div
-          className="absolute -top-4 -right-6 w-28 h-7 bg-sage-light/40 rotate-[22deg] shadow-sm z-30 pointer-events-none select-none border-l border-r border-dashed border-white/40"
+          className="absolute -top-4 -right-6 w-28 h-7 bg-sage-light/40 rotate-[22deg] shadow-xs z-30 pointer-events-none select-none border-l border-r border-dashed border-white/40"
           style={{ clipPath: 'polygon(0% 12%, 4% 0%, 96% 0%, 100% 12%, 98% 88%, 100% 100%, 0% 100%, 2% 88%)' }}
         />
 
@@ -265,7 +265,7 @@ export default function ComposePage() {
                 return (
                   <div
                     key={idx}
-                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 bg-[#FDF8F4] border border-[#D4A0A0]/30 shadow-sm relative ${
+                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 bg-[#FDF8F4] border border-[#D4A0A0]/30 shadow-xs relative ${
                       isActive ? 'scale-115 ring-4 ring-rose-100/50' : ''
                     }`}
                   >

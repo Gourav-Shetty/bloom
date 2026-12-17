@@ -23,7 +23,7 @@ export default function StepSoundtrack({ spotifyLink, trackId, onSpotifyLinkChan
             value={spotifyLink}
             onChange={(e) => onSpotifyLinkChange(e.target.value)}
             placeholder="https://open.spotify.com/track/7n3BVENCi9odYvNeFwcmCv"
-            className="w-full border-2 border-dashed border-[#D4A0A0] rounded-xl bg-white/70 font-serif placeholder:text-[#C48F97] px-4 py-2 focus:outline-none focus:border-solid focus:border-crimson transition-all text-stone-850 text-sm"
+            className="w-full border-2 border-dashed border-[#D4A0A0] rounded-xl bg-white/70 font-serif placeholder:text-[#C48F97] px-4 py-2 focus:outline-hidden focus:border-solid focus:border-crimson transition-all text-stone-850 text-sm"
           />
         </div>
 
@@ -31,7 +31,7 @@ export default function StepSoundtrack({ spotifyLink, trackId, onSpotifyLinkChan
         {trackId && (
           <div className="space-y-2">
             <span className="text-[10px] font-bold text-[#6B0F1A] tracking-wider uppercase font-sans">Soundtrack Preview</span>
-            <div className="bg-white/60 p-2 border-2 border-dashed border-[#D4A0A0]/30 rounded-xl shadow-sm">
+            <div className="bg-white/60 p-2 border-2 border-dashed border-[#D4A0A0]/30 rounded-xl shadow-xs">
               <iframe
                 src={`https://open.spotify.com/embed/track/${trackId}`}
                 width="100%"

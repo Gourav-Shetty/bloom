@@ -66,7 +66,7 @@ export default function StepDone({ shareLink, recipientName, onRestart }: StepDo
         <QRCodeSVG value={shareLink} size={150} />
       </div>
 
-      <div className="w-full max-w-md bg-white/70 border-2 border-dashed border-[#D4A0A0] rounded-xl p-2.5 flex items-center justify-between shadow-sm">
+      <div className="w-full max-w-md bg-white/70 border-2 border-dashed border-[#D4A0A0] rounded-xl p-2.5 flex items-center justify-between shadow-xs">
         <span className="text-xs text-stone-600 truncate pl-3 pr-2 font-mono font-semibold">{shareLink}</span>
         <button
           onClick={copyToClipboard}

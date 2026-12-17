@@ -39,7 +39,7 @@ export default function StepNames({
             value={recipientName}
             onChange={(e) => onRecipientNameChange(e.target.value)}
             placeholder="e.g. Juliet"
-            className="w-full border-2 border-dashed border-[#D4A0A0] rounded-xl bg-white/70 font-serif placeholder:text-[#C48F97] px-4 py-2 focus:outline-none focus:border-solid focus:border-crimson transition-all text-stone-850"
+            className="w-full border-2 border-dashed border-[#D4A0A0] rounded-xl bg-white/70 font-serif placeholder:text-[#C48F97] px-4 py-2 focus:outline-hidden focus:border-solid focus:border-crimson transition-all text-stone-850"
           />
         </div>
         <div>
@@ -49,7 +49,7 @@ export default function StepNames({
             value={senderName}
             onChange={(e) => onSenderNameChange(e.target.value)}
             placeholder="e.g. Romeo"
-            className="w-full border-2 border-dashed border-[#D4A0A0] rounded-xl bg-white/70 font-serif placeholder:text-[#C48F97] px-4 py-2 focus:outline-none focus:border-solid focus:border-crimson transition-all text-stone-850"
+            className="w-full border-2 border-dashed border-[#D4A0A0] rounded-xl bg-white/70 font-serif placeholder:text-[#C48F97] px-4 py-2 focus:outline-hidden focus:border-solid focus:border-crimson transition-all text-stone-850"
           />
         </div>
         <div>
@@ -60,7 +60,7 @@ export default function StepNames({
             value={monogram}
             onChange={(e) => onMonogramChange(e.target.value.substring(0, 2))}
             placeholder="e.g. R+J"
-            className="w-full border-2 border-dashed border-[#D4A0A0] rounded-xl bg-white/70 font-serif placeholder:text-[#C48F97] px-4 py-2 uppercase text-center font-bold tracking-wider focus:outline-none focus:border-solid focus:border-crimson transition-all text-stone-850"
+            className="w-full border-2 border-dashed border-[#D4A0A0] rounded-xl bg-white/70 font-serif placeholder:text-[#C48F97] px-4 py-2 uppercase text-center font-bold tracking-wider focus:outline-hidden focus:border-solid focus:border-crimson transition-all text-stone-850"
           />
         </div>
         <div>
@@ -73,7 +73,7 @@ export default function StepNames({
             value={pin}
             onChange={(e) => onPinChange(e.target.value.replace(/\D/g, '').substring(0, 4))}
             placeholder="e.g. 1234"
-            className="w-full border-2 border-dashed border-[#D4A0A0] rounded-xl bg-white/70 font-serif placeholder:text-[#C48F97] px-4 py-2 text-center font-bold tracking-[0.4em] focus:outline-none focus:border-solid focus:border-crimson transition-all text-stone-850"
+            className="w-full border-2 border-dashed border-[#D4A0A0] rounded-xl bg-white/70 font-serif placeholder:text-[#C48F97] px-4 py-2 text-center font-bold tracking-[0.4em] focus:outline-hidden focus:border-solid focus:border-crimson transition-all text-stone-850"
           />
         </div>
       </div>
@@ -85,7 +85,7 @@ export default function StepNames({
           type="datetime-local"
           value={scheduledFor}
           onChange={(e) => onScheduledForChange(e.target.value)}
-          className="w-full border-2 border-dashed border-[#D4A0A0] rounded-xl bg-white/70 font-serif placeholder:text-[#C48F97] px-4 py-2 focus:outline-none focus:border-solid focus:border-crimson transition-all text-stone-850"
+          className="w-full border-2 border-dashed border-[#D4A0A0] rounded-xl bg-white/70 font-serif placeholder:text-[#C48F97] px-4 py-2 focus:outline-hidden focus:border-solid focus:border-crimson transition-all text-stone-850"
         />
         <p className="text-xs text-stone-400 mt-1">If set, recipient cannot enter PIN until this date. Otherwise unlocks instantly.</p>
       </div>

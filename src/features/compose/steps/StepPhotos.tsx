@@ -74,13 +74,13 @@ export default function StepPhotos({
                     <img src={photo.previewUrl} alt={`Memory ${idx + 1}`} className="w-full h-full object-cover" />
                   </div>
 
-                  <div className="absolute top-4 left-4 bg-black/60 text-white p-1 rounded backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="absolute top-4 left-4 bg-black/60 text-white p-1 rounded-sm backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-opacity">
                     <Grid className="w-3.5 h-3.5" />
                   </div>
 
                   <button
                     onClick={(e) => { e.stopPropagation(); onRemove(idx) }}
-                    className="absolute top-4 right-4 bg-red-500 text-white p-1.5 rounded-full shadow hover:bg-red-650 transition-colors opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                    className="absolute top-4 right-4 bg-red-500 text-white p-1.5 rounded-full shadow-sm hover:bg-red-650 transition-colors opacity-0 group-hover:opacity-100 transition-opacity z-10"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

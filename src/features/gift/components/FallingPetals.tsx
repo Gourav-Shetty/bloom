@@ -58,7 +58,7 @@ export default function FallingPetals({ theme }: FallingPetalsProps) {
         } else if (p.type === 'confetti') {
           const colors = ['#FF6B6B', '#4DABF7', '#51CF66', '#FCC419', '#FF922B', '#B197FC']
           content = (
-            <div className="w-full h-full rounded-sm opacity-80" style={{ backgroundColor: colors[p.id % colors.length] }} />
+            <div className="w-full h-full rounded-xs opacity-80" style={{ backgroundColor: colors[p.id % colors.length] }} />
           )
         } else if (p.type === 'cap') {
           content = (
