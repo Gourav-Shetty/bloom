@@ -1,8 +1,8 @@
-import React, { Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { lazy, Suspense } from 'react'
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 
-const ComposePage = React.lazy(() => import('./pages/ComposePage'));
-const GiftPage = React.lazy(() => import('./features/gift/GiftPage'));
+const ComposePage = lazy(() => import('./features/compose/ComposePage'))
+const GiftPage = lazy(() => import('./features/gift/GiftPage'))
 
 function App() {
   return (
@@ -22,7 +22,7 @@ function App() {
         </Routes>
       </Suspense>
     </Router>
-  );
+  )
 }
 
-export default App;
+export default App

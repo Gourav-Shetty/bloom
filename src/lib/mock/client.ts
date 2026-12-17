@@ -113,6 +113,14 @@ function compareValues(a: unknown, b: unknown): number {
   return as < bs ? -1 : as > bs ? 1 : 0
 }
 
+/** Merge photo rows by id: server rows win on conflicts, local-only rows survive. */
+function mergePhotosById(local: MockRow[], server: MockRow[]): MockRow[] {
+  const merged = new Map<string, MockRow>()
+  for (const row of local) merged.set(String(row.id), row)
+  for (const row of server) merged.set(String(row.id), row)
+  return [...merged.values()]
+}
+
 class MockQueryBuilder {
   table: string
   filters: { column: string; value: unknown }[] = []
@@ -144,8 +152,11 @@ class MockQueryBuilder {
       const response = await fetch('/api/mock-db')
       if (response.ok) {
         const serverDb = (await response.json()) as MockDb
-        mockDb.gifts = serverDb.gifts || {}
-        mockDb.photos = serverDb.photos || []
+        // Merge instead of overwrite: rows written locally (for example the
+        // demo gift /preview stores in localStorage) may not be on the server
+        // yet, and must survive. Server rows win when the same id exists.
+        mockDb.gifts = { ...mockDb.gifts, ...(serverDb.gifts || {}) }
+        mockDb.photos = mergePhotosById(mockDb.photos, serverDb.photos || [])
       }
     } catch (e) {
       console.warn('Could not sync with local server DB, using local storage fallback:', e)
