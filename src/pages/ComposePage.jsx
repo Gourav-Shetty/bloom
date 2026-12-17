@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { supabase, sha256, generateUUID, generateSalt } from '../supabase';
+import { supabase, sha256, generateUUID, generateSalt } from '../lib/supabase';
 import { 
   Heart, 
   Music, 

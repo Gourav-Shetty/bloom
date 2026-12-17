@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import { supabase, sha256, generateUUID } from '../supabase';
+import { supabase, sha256, generateUUID } from '../lib/supabase';
 import { gsap } from 'gsap';
 import ScratchPhoto from '../components/ScratchPhoto';
 import birdsPng from '../assets/birds.png';
