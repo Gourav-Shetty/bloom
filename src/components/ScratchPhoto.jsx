@@ -3,7 +3,7 @@ import confetti from 'canvas-confetti';
 import { Sparkles } from 'lucide-react';
 import { REVEAL_THRESHOLD, scratchPercentage } from '../lib/scratch';
 
-export default function ScratchPhoto({ imageSrc, orderIndex, onReveal }) {
+export default function ScratchPhoto({ imageSrc, orderIndex, onReveal, onImageError }) {
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
   const [isRevealed, setIsRevealed] = useState(false); // hides canvas completely (display: none)
@@ -187,6 +187,7 @@ export default function ScratchPhoto({ imageSrc, orderIndex, onReveal }) {
         <img 
           src={imageSrc} 
           alt={`Revealed Polaroid ${orderIndex + 1}`}
+          onError={onImageError}
           className="w-full h-full object-cover pointer-events-none" 
         />
 

@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { gsap } from 'gsap'
 import { axe } from 'jest-axe'
@@ -32,6 +32,27 @@ vi.mock('../../gift-data', () => ({
 
 // The canvas particle trail is decorative and jsdom has no 2d context.
 vi.mock('../TouchSparkles', () => ({ default: () => null }))
+
+// The scratch canvas needs a real 2d context; its own tests live with Task 16.
+vi.mock('../../../../components/ScratchPhoto', async () => {
+  const { createElement } = await import('react')
+  return {
+    default: ({
+      imageSrc,
+      orderIndex,
+      onImageError,
+    }: {
+      imageSrc?: string
+      orderIndex: number
+      onImageError?: () => void
+    }) =>
+      createElement('img', {
+        src: imageSrc,
+        alt: `Memory photo ${orderIndex + 1}`,
+        onError: onImageError,
+      }),
+  }
+})
 
 const PUBLIC_GIFT = {
   id: 'gift-1',
@@ -307,5 +328,36 @@ describe('GiftPage error handling', () => {
 
     expect(await screen.findByText("Couldn't load your memories - try again.")).toBeInTheDocument()
     expect(container.querySelector('.shake-anim')).toBeNull()
+  })
+
+  it('re-signs media with the same PIN when a collage photo is retried', async () => {
+    const user = userEvent.setup()
+    setReducedMotion(true)
+    queueGiftQuery({ data: PUBLIC_GIFT, error: null })
+    const signedPhoto = {
+      id: 'photo-1',
+      gift_id: 'gift-1',
+      storage_path: 'gift-1/1.jpg',
+      order_index: 0,
+      signedUrl: 'https://signed.example/1.jpg',
+    }
+    verifyPinMock.mockResolvedValue({ ok: true, gift: PRIVATE_GIFT, photos: [] })
+    signMediaMock.mockResolvedValue({ ok: true, photos: [signedPhoto] })
+
+    renderGift()
+    await screen.findByText(/welcome, juliet/i)
+    for (const digit of '1234') {
+      await user.click(screen.getByRole('button', { name: digit }))
+    }
+    // Walk the reveal stages to the collage (reduced motion makes each instant).
+    await user.click(await screen.findByRole('button', { name: /read the sealed letter/i }))
+    await user.click(await screen.findByRole('button', { name: /open the sealed letter/i }))
+
+    fireEvent.error(await screen.findByAltText('Memory photo 1'))
+    await user.click(screen.getByRole('button', { name: /try again loading photo 1/i }))
+
+    expect(signMediaMock).toHaveBeenCalledTimes(2)
+    expect(signMediaMock).toHaveBeenLastCalledWith(expect.anything(), 'gift-1', '1234')
+    expect(await screen.findByAltText('Memory photo 1')).toBeInTheDocument()
   })
 })

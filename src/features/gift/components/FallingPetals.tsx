@@ -1,4 +1,5 @@
-import { useMemo, type CSSProperties, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useReducedMotion } from '../../../lib/use-reduced-motion'
 
 interface Petal {
   id: number
@@ -41,12 +42,16 @@ function createPetals(theme?: string | null): Petal[] {
   })
 }
 
-// Floating Tulips & Roses Petals Component
-export default function FallingPetals({ theme }: FallingPetalsProps) {
-  const petals = useMemo(() => createPetals(theme), [theme])
+/**
+ * The petal field itself. Random petals are generated once per mount in a lazy
+ * state initializer - never during render - and a new theme remounts the field
+ * through its key, so each theme gets its own petals.
+ */
+function PetalField({ theme }: FallingPetalsProps) {
+  const [petals] = useState<Petal[]>(() => createPetals(theme))
 
   return (
-    <div className="fixed inset-0 pointer-events-none select-none overflow-hidden z-[15]">
+    <>
       {petals.map(p => {
         let content: ReactNode
         if (p.type === 'star') {
@@ -58,7 +63,7 @@ export default function FallingPetals({ theme }: FallingPetalsProps) {
         } else if (p.type === 'confetti') {
           const colors = ['#FF6B6B', '#4DABF7', '#51CF66', '#FCC419', '#FF922B', '#B197FC']
           content = (
-            <div className="w-full h-full rounded-xs opacity-80" style={{ backgroundColor: colors[p.id % colors.length] }} />
+            <div className="h-full w-full rounded-xs opacity-80" style={{ backgroundColor: colors[p.id % colors.length] }} />
           )
         } else if (p.type === 'cap') {
           content = (
@@ -120,11 +125,24 @@ export default function FallingPetals({ theme }: FallingPetalsProps) {
         } as CSSProperties
 
         return (
-          <span key={p.id} className="absolute animate-fall-petal" style={style}>
+          <span key={p.id} className="animate-fall-petal absolute" style={style}>
             {content}
           </span>
         )
       })}
+    </>
+  )
+}
+
+// Floating Tulips & Roses Petals Component
+export default function FallingPetals({ theme }: FallingPetalsProps) {
+  const reducedMotion = useReducedMotion()
+  // Decorative motion: with reduced motion nothing falls at all.
+  if (reducedMotion) return null
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[15] select-none overflow-hidden">
+      <PetalField key={theme ?? 'default'} theme={theme} />
     </div>
   )
 }

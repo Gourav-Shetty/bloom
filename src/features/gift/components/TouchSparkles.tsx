@@ -1,12 +1,20 @@
 import { useEffect, useRef } from 'react'
+import { useReducedMotion } from '../../../lib/use-reduced-motion'
 
 type ParticleShape = 'star' | 'heart'
+
+/** Above this the trail stops adding: a fast pointer must not grow unbounded. */
+const MAX_PARTICLES = 160
 
 // High-Performance Fullscreen Touch Sparkles Particle Trail
 export default function TouchSparkles() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const reducedMotion = useReducedMotion()
 
   useEffect(() => {
+    // Reduced motion: no trail at all - no canvas work, no loop, no listeners.
+    if (reducedMotion) return
+
     const canvas = canvasRef.current
     if (!canvas) return
     const context = canvas.getContext('2d')
@@ -15,11 +23,16 @@ export default function TouchSparkles() {
     const ctx: CanvasRenderingContext2D = context
 
     const particles: Particle[] = []
-    let animationFrameId: number
+    let animationFrameId: number | null = null
+    let pixelRatio = 1
 
+    // Draw at device resolution so the sparkles are sharp on retina phones;
+    // past 2x the pixels cost memory without visible detail on these soft shapes.
     const resizeCanvas = () => {
-      canvas.width = window.innerWidth
-      canvas.height = window.innerHeight
+      pixelRatio = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = Math.floor(window.innerWidth * pixelRatio)
+      canvas.height = Math.floor(window.innerHeight * pixelRatio)
+      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
     }
     resizeCanvas()
     window.addEventListener('resize', resizeCanvas)
@@ -97,23 +110,19 @@ export default function TouchSparkles() {
       for (let i = 0; i < count; i++) {
         particles.push(new Particle(x, y))
       }
-    }
-
-    const handleMouseMove = (e: MouseEvent) => {
-      addParticles(e.clientX, e.clientY)
-    }
-
-    const handleTouchMove = (e: TouchEvent) => {
-      if (e.touches && e.touches[0]) {
-        addParticles(e.touches[0].clientX, e.touches[0].clientY)
+      if (particles.length > MAX_PARTICLES) {
+        particles.splice(0, particles.length - MAX_PARTICLES)
       }
     }
 
-    window.addEventListener('mousemove', handleMouseMove)
-    window.addEventListener('touchmove', handleTouchMove)
+    // One pointer stream covers mouse, pen and touch without double-firing.
+    const handlePointerMove = (e: PointerEvent) => {
+      addParticles(e.clientX, e.clientY)
+    }
+    window.addEventListener('pointermove', handlePointerMove)
 
     const animate = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
 
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i]
@@ -127,20 +136,42 @@ export default function TouchSparkles() {
 
       animationFrameId = requestAnimationFrame(animate)
     }
-    animate()
+
+    const startLoop = () => {
+      if (animationFrameId !== null) return
+      animationFrameId = requestAnimationFrame(animate)
+    }
+
+    const stopLoop = () => {
+      if (animationFrameId === null) return
+      cancelAnimationFrame(animationFrameId)
+      animationFrameId = null
+    }
+
+    // A hidden tab gets no frames: stop the loop and resume on return.
+    const handleVisibilityChange = () => {
+      if (document.hidden) stopLoop()
+      else startLoop()
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    if (!document.hidden) startLoop()
 
     return () => {
       window.removeEventListener('resize', resizeCanvas)
-      window.removeEventListener('mousemove', handleMouseMove)
-      window.removeEventListener('touchmove', handleTouchMove)
-      cancelAnimationFrame(animationFrameId)
+      window.removeEventListener('pointermove', handlePointerMove)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      stopLoop()
     }
-  }, [])
+  }, [reducedMotion])
+
+  if (reducedMotion) return null
 
   return (
     <canvas
       ref={canvasRef}
-      className="fixed inset-0 w-full h-full pointer-events-none z-[40]"
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-[40] h-full w-full"
       style={{ mixBlendMode: 'screen' }}
     />
   )

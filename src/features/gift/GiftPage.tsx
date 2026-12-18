@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { gsap } from 'gsap'
 import { Eye } from 'lucide-react'
@@ -41,6 +41,10 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
 
   // Analytics/metrics states & trackers
   const [scratchedPhotos, setScratchedPhotos] = useState<Set<number>>(new Set())
+
+  // The accepted PIN, kept only in memory so expired photo URLs can be
+  // re-signed without making her type it again. Never persisted.
+  const pinRef = useRef<string | null>(null)
 
   // Fade the current stage out, then let the machine move to the next one.
   const transitionTo = (event: GiftEvent) => {
@@ -130,7 +134,9 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
     }
     gsap.fromTo('.stage-fade-target',
       { opacity: 0, scale: 0.98 },
-      { opacity: 1, scale: 1, duration: 0.55, ease: 'power2.out' }
+      // clearProps: a lingering transform would turn fixed descendants (the
+      // collage's replay button) into scroll-bound ones.
+      { opacity: 1, scale: 1, duration: 0.55, ease: 'power2.out', clearProps: 'transform' }
     )
   }, [stage, reducedMotion])
 
@@ -162,6 +168,7 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
     }
 
     setGiftPrivate(result.gift)
+    pinRef.current = pin
 
     // The bucket grants anon no SELECT: the edge function re-checks the PIN
     // (same lockout rules) and returns 10-minute signed URLs server-side.
@@ -246,6 +253,20 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
       : prev))
   }
 
+  const handleRetryPhoto = useCallback(async (photoId: string): Promise<boolean> => {
+    const giftId = giftPrivate?.id || id
+    const pin = pinRef.current
+    if (!giftId || !pin) return false
+
+    // Re-signing is the same server path as the first load; signed URLs expire
+    // after 600s, so a failed photo gets a fresh set instead of a blank card.
+    const media = await signGiftMedia(supabase, giftId, pin)
+    if (!media.ok) return false
+
+    setPhotos(media.photos)
+    return media.photos.some((photo) => photo.id === photoId)
+  }, [giftPrivate?.id, id])
+
   const handleAudioPlay = async () => {
     if (giftPrivate && !giftPrivate.music_played_at) {
       const now = new Date().toISOString()
@@ -257,6 +278,7 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
   const handleReplay = async () => {
     dispatch({ type: 'JUMP', stage: 'loading' })
     setBypassPin(false)
+    pinRef.current = null
 
     // Record the replay metric
     const giftId = giftPublic?.id || id
@@ -346,6 +368,7 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
             onPhotoScratch={handlePhotoScratch}
             onReplay={handleReplay}
             onAudioPlay={handleAudioPlay}
+            onRetryPhoto={handleRetryPhoto}
           />
         )}
 

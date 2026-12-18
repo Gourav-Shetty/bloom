@@ -1,10 +1,31 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { RotateCcw } from 'lucide-react'
+import { isInAppBrowser } from '../../../lib/webview'
+
+/** Imperative controls the collage needs when it replays the whole gift. */
+export interface VinylPlayerHandle {
+  pause(): void
+}
 
 interface VinylPlayerProps {
   trackId: string
   /** Called once each time the audio starts (used for the music-played metric). */
   onPlay?: () => void
+  ref?: Ref<VinylPlayerHandle>
+}
+
+/**
+ * `loading` until the track metadata arrives, `unavailable` when there is no
+ * preview to play (the Spotify embed takes over), `blocked` when the browser
+ * refused to start the audio without a tap.
+ */
+type PlayerState = 'loading' | 'playing' | 'paused' | 'unavailable' | 'blocked'
+
+interface TrackDetails {
+  audioUrl: string
+  title: string
+  artist: string
+  cover: string
 }
 
 interface SpotifyOEmbed {
@@ -20,88 +41,124 @@ interface ITunesResult {
 
 // Vintage vinyl card: Spotify metadata + iTunes 30s preview, with the Spotify
 // embed as a fallback when no preview is available.
-export default function VinylPlayer({ trackId, onPlay }: VinylPlayerProps) {
-  const [audioUrl, setAudioUrl] = useState('')
-  const [trackTitle, setTrackTitle] = useState('')
-  const [artistName, setArtistName] = useState('')
-  const [albumCover, setAlbumCover] = useState('')
-  const [isPlaying, setIsPlaying] = useState(false)
+export default function VinylPlayer({ trackId, onPlay, ref }: VinylPlayerProps) {
+  const [details, setDetails] = useState<TrackDetails | null>(null)
+  const [state, setState] = useState<PlayerState>('loading')
   const audioRef = useRef<HTMLAudioElement>(null)
 
-  // Fetch track details (Spotify oEmbed + iTunes Search preview fallback)
+  const inAppBrowser = typeof navigator !== 'undefined' && isInAppBrowser(navigator.userAgent)
+
+  // Track details load only once the collage mounts the player. The embed is a
+  // fallback, never the loading state, so the card never flickers from the
+  // iframe to the vinyl.
   useEffect(() => {
     if (!trackId) return
     let cancelled = false
 
-    const fetchTrackDetails = async () => {
+    async function loadTrackDetails() {
       try {
-        // Fetch Spotify oEmbed details
         const response = await fetch(`https://open.spotify.com/oembed?url=https://open.spotify.com/track/${trackId}`)
         if (!response.ok) throw new Error('Spotify oEmbed failed')
         const data = (await response.json()) as SpotifyOEmbed
         if (cancelled) return
         const title = data.title || ''
-        setTrackTitle(title)
-        setAlbumCover(data.thumbnail_url || '')
 
-        // Search iTunes for 30s preview URL and artist
-        const itunesRes = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(title)}&media=music&limit=1`)
+        // Search iTunes for the 30s preview URL and artist.
+        const itunesRes = await fetch(
+          `https://itunes.apple.com/search?term=${encodeURIComponent(title)}&media=music&limit=1`,
+        )
         if (!itunesRes.ok) throw new Error('iTunes Search failed')
         const itunesData = (await itunesRes.json()) as { results?: ITunesResult[] }
         if (cancelled) return
-        if (itunesData.results && itunesData.results.length > 0) {
-          const result = itunesData.results[0]
-          setAudioUrl(result.previewUrl || '')
-          setArtistName(result.artistName || 'Unknown Artist')
-          if (result.artworkUrl100) {
-            setAlbumCover(result.artworkUrl100)
-          }
-          setIsPlaying(true)
+
+        const match = itunesData.results?.[0]
+        if (match?.previewUrl) {
+          setDetails({
+            audioUrl: match.previewUrl,
+            title,
+            artist: match.artistName || 'Unknown artist',
+            cover: match.artworkUrl100 || data.thumbnail_url || '',
+          })
+          setState('paused')
+        } else {
+          setState('unavailable')
         }
       } catch (error) {
-        console.error('Failed to load track metadata for custom player:', error)
+        console.error('Failed to load track metadata for the vinyl player:', error)
+        // Keep the gift musical even offline: the Spotify embed is the fallback.
+        if (!cancelled) setState('unavailable')
       }
     }
 
-    fetchTrackDetails()
+    void loadTrackDetails()
     return () => {
       cancelled = true
     }
   }, [trackId])
 
-  // Set audio volume to 15% (user requested a quieter song playback)
+  // A quieter soundtrack (15%) that sits under the moment instead of over it.
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = 0.15 // 15% volume
+    if (audioRef.current) audioRef.current.volume = 0.15
+  }, [details])
+
+  /**
+   * Starts the preview and turns a refused promise into the `blocked` state:
+   * the browser needs a real tap and the card says so instead of pretending.
+   */
+  const startAudio = useCallback(() => {
+    const audio = audioRef.current
+    if (!audio) return
+    const attempt = audio.play()
+    // Ancient webviews return undefined instead of a promise: treat as blocked.
+    if (!attempt || typeof attempt.then !== 'function') {
+      setState('blocked')
+      return
     }
-  }, [audioUrl])
+    attempt.then(() => setState('playing')).catch(() => setState('blocked'))
+  }, [])
+
+  // One polite automatic attempt once the preview is ready; blocked browsers
+  // fall through to the hint and the play button (a real user gesture).
+  useEffect(() => {
+    if (!details) return
+    startAudio()
+  }, [details, startAudio])
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      pause() {
+        audioRef.current?.pause()
+        setState((prev) => (prev === 'playing' || prev === 'blocked' ? 'paused' : prev))
+      },
+    }),
+    [],
+  )
 
   const togglePlay = () => {
-    if (!audioRef.current) return
-    if (isPlaying) {
-      audioRef.current.pause()
-      setIsPlaying(false)
+    const audio = audioRef.current
+    if (!audio) return
+    if (state === 'playing') {
+      audio.pause()
+      setState('paused')
     } else {
-      audioRef.current.play()
-        .then(() => setIsPlaying(true))
-        .catch(e => console.error('Play blocked by browser:', e))
+      startAudio()
     }
   }
 
   const restart = () => {
-    if (audioRef.current) {
-      audioRef.current.currentTime = 0
-      audioRef.current.play()
-        .then(() => setIsPlaying(true))
-        .catch(e => console.error('Play blocked:', e))
-    }
+    const audio = audioRef.current
+    if (!audio) return
+    audio.currentTime = 0
+    startAudio()
   }
 
   return (
-    <div className="bg-parchment rounded-xl border border-tan/30 p-4 shadow-xl relative select-none text-stone-800">
-      {/* Vintage Metal Paperclip SVG */}
+    <div className="relative select-none rounded-card border border-tan/30 bg-parchment p-4 text-stone-800 shadow-card">
+      {/* Vintage metal paperclip */}
       <svg
-        className="absolute -top-5 right-[12%] w-5 h-12 text-stone-400 drop-shadow-[1px_2px_2px_rgba(0,0,0,0.25)] z-30 pointer-events-none select-none"
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-5 right-[12%] z-30 h-12 w-5 select-none text-stone-400 drop-shadow-[1px_2px_2px_rgba(0,0,0,0.25)]"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -111,30 +168,60 @@ export default function VinylPlayer({ trackId, onPlay }: VinylPlayerProps) {
       >
         <path d="M7 8V5a5 5 0 1 1 10 0v12a7 7 0 1 1-14 0V8a3 3 0 0 1 6 0v7a1 1 0 0 1-2 0V8" />
       </svg>
-      {audioUrl ? (
-        <div className="flex flex-col items-center text-center space-y-4">
-          <span className="text-[10px] font-bold text-crimson tracking-wider uppercase font-sans">Soundtrack</span>
 
-          <div className="relative w-36 h-36 mx-auto flex items-center justify-center">
+      <p className="mb-3 text-center font-sans text-caption font-bold uppercase tracking-wider text-crimson">
+        Soundtrack
+      </p>
+
+      {state === 'loading' && (
+        <div role="status" className="flex flex-col items-center space-y-4 pb-2 text-center">
+          <div aria-hidden="true" className="h-36 w-36 animate-pulse rounded-full bg-stone-200/80" />
+          <div aria-hidden="true" className="h-3 w-32 animate-pulse rounded-full bg-stone-200/80" />
+          <p className="font-sans text-caption text-stone-500">Loading the soundtrack&hellip;</p>
+        </div>
+      )}
+
+      {state === 'unavailable' && (
+        <iframe
+          title="Spotify player for the gift soundtrack"
+          src={`https://open.spotify.com/embed/track/${trackId}?utm_source=generator`}
+          width="100%"
+          height="352"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          allowFullScreen
+          style={{ borderRadius: '12px', border: 0 }}
+          loading="lazy"
+        />
+      )}
+
+      {details && state !== 'unavailable' && (
+        <div className="flex flex-col items-center space-y-4 text-center">
+          <div className="relative mx-auto flex h-36 w-36 items-center justify-center">
             {/* Spin record disk */}
-            <div className={`w-36 h-36 rounded-full bg-stone-900 border-4 border-stone-850 shadow-lg flex items-center justify-center relative ${
-              isPlaying ? 'vinyl-spin' : ''
-            }`}>
+            <div
+              aria-hidden="true"
+              className={`relative flex h-36 w-36 items-center justify-center rounded-full border-4 border-stone-800 bg-stone-900 shadow-lg ${
+                state === 'playing' ? 'vinyl-spin' : ''
+              }`}
+            >
               <div className="absolute inset-2 rounded-full border border-stone-800 opacity-40" />
               <div className="absolute inset-4 rounded-full border border-stone-800 opacity-40" />
               <div className="absolute inset-8 rounded-full border border-stone-800 opacity-45" />
               <div className="absolute inset-12 rounded-full border border-stone-800 opacity-50" />
               <img
-                src={albumCover || '/assets/tulips.webp'}
-                alt="Album Cover"
-                className="w-12 h-12 rounded-full object-cover border border-stone-950 z-10"
+                src={details.cover || '/assets/tulips.webp'}
+                alt=""
+                className="z-10 h-12 w-12 rounded-full border border-stone-950 object-cover"
               />
             </div>
 
             {/* Player pin needle arm */}
-            <div className={`absolute top-0 right-2 w-10 h-16 origin-top-right transition-transform duration-500 pointer-events-none z-20 ${
-              isPlaying ? 'rotate-[-5deg]' : 'rotate-[-35deg]'
-            }`}>
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute right-2 top-0 z-20 h-16 w-10 origin-top-right transition-transform duration-500 ${
+                state === 'playing' ? 'rotate-[-5deg]' : 'rotate-[-35deg]'
+              }`}
+            >
               <svg width="40" height="60" viewBox="0 0 40 60" fill="none">
                 <path d="M35 5 L20 35 L12 45 L5 50" stroke="#966E3A" strokeWidth="2.5" strokeLinecap="round" />
                 <circle cx="35" cy="5" r="4" fill="#C99E66" />
@@ -144,59 +231,54 @@ export default function VinylPlayer({ trackId, onPlay }: VinylPlayerProps) {
           </div>
 
           <div className="space-y-1">
-            <h4 className="font-semibold text-xs truncate max-w-[240px]">{trackTitle}</h4>
-            <p className="text-xs text-stone-500 truncate max-w-[240px]">{artistName}</p>
+            <h3 className="max-w-[240px] truncate font-sans text-caption font-semibold">{details.title}</h3>
+            <p className="max-w-[240px] truncate font-sans text-caption text-stone-500">{details.artist}</p>
           </div>
 
-          <div className="flex items-center justify-center gap-4 w-full pt-1">
+          <div className="flex w-full items-center justify-center gap-4 pt-1">
             <button
+              type="button"
               onClick={togglePlay}
-              className="w-10 h-10 rounded-full bg-crimson hover:bg-crimson-light text-white flex items-center justify-center shadow-sm transition-all active:scale-95 animate-heartbeat"
+              aria-label={state === 'playing' ? 'Pause the soundtrack' : 'Play the soundtrack'}
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-crimson text-white shadow-sm transition-all hover:bg-crimson-light active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
             >
-              {isPlaying ? (
-                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+              {state === 'playing' ? (
+                <svg aria-hidden="true" className="h-4 w-4 fill-current" viewBox="0 0 24 24">
                   <rect x="5" y="4" width="4" height="16" fill="white" />
                   <rect x="15" y="4" width="4" height="16" fill="white" />
                 </svg>
               ) : (
-                <svg className="w-4 h-4 fill-current translate-x-0.5" viewBox="0 0 24 24">
+                <svg aria-hidden="true" className="h-4 w-4 translate-x-0.5 fill-current" viewBox="0 0 24 24">
                   <path d="M8 5v14l11-7z" fill="white" />
                 </svg>
               )}
             </button>
 
             <button
+              type="button"
               onClick={restart}
-              className="p-2 rounded-full border border-tan/30 hover:bg-stone-50 text-stone-500 transition-colors"
-              title="Restart"
+              aria-label="Restart the soundtrack"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-tan/30 text-stone-500 transition-colors hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw aria-hidden="true" className="h-4 w-4" />
             </button>
           </div>
 
+          {state === 'blocked' && (
+            <p role="status" className="rounded-control bg-crimson/5 px-3 py-2 font-sans text-caption text-crimson">
+              Your browser blocked the music.{' '}
+              {inAppBrowser ? 'Open this gift in Safari or Chrome to hear it.' : 'Tap play to start it.'}
+            </p>
+          )}
+
           <audio
             ref={audioRef}
-            src={audioUrl}
+            src={details.audioUrl}
             loop
-            autoPlay
-            onPlay={() => {
-              setIsPlaying(true)
-              onPlay?.()
-            }}
-            onPause={() => setIsPlaying(false)}
+            onPlay={() => onPlay?.()}
+            onPause={() => setState((prev) => (prev === 'playing' ? 'paused' : prev))}
           />
         </div>
-      ) : (
-        <iframe
-          src={`https://open.spotify.com/embed/track/${trackId}?utm_source=generator`}
-          width="100%"
-          height="352"
-          frameBorder="0"
-          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-          allowFullScreen
-          style={{ borderRadius: '12px' }}
-          loading="lazy"
-        />
       )}
     </div>
   )
