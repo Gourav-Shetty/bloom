@@ -23,5 +23,13 @@ dist-ssr
 *.sln
 *.sw?
 
+# Local environment files (never commit real keys); the template is tracked
+.env
+.env.*
+!.env.example
+
 # Local uploads
 public/uploads/
+
+# Local mock backend database
+mock_db.json

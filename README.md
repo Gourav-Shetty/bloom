@@ -13,12 +13,13 @@
 ╚══════════════════════════════════════════════════════╝
 ```
 
-[![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=white&labelColor=20232A)](https://reactjs.org/)
-[![Vite](https://img.shields.io/badge/Vite-5-646CFF?style=flat-square&logo=vite&logoColor=white&labelColor=1a1a2e)](https://vitejs.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-v3-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white&labelColor=0f172a)](https://tailwindcss.com/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white&labelColor=20232A)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white&labelColor=1a1a2e)](https://vite.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white&labelColor=1a1a2e)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white&labelColor=0f172a)](https://tailwindcss.com/)
 [![GSAP](https://img.shields.io/badge/GSAP-Animations-88CE02?style=flat-square&logo=greensock&logoColor=white&labelColor=1a1a1a)](https://gsap.com/)
 [![Supabase](https://img.shields.io/badge/Supabase-Database-3ECF8E?style=flat-square&logo=supabase&logoColor=white&labelColor=1a1a1a)](https://supabase.com/)
-[![PWA](https://img.shields.io/badge/PWA-Ready-5A0FC8?style=flat-square&logo=pwa&logoColor=white&labelColor=1a1a1a)](https://web.dev/progressive-web-apps/)
+[![PWA](https://img.shields.io/badge/PWA-vite--plugin--pwa-5A0FC8?style=flat-square&logo=pwa&logoColor=white&labelColor=1a1a1a)](https://vite-pwa-org.netlify.app/)
 
 <br/>
 
@@ -61,12 +62,12 @@ She opens the link and moves through six moments:
 <div align="center">
 
 **Scrapbook Crafting Table (Compose)**
-![Compose Page](public/assets/screenshot1.png)
+![Compose Page](docs/screenshots/screenshot1.png)
 
 <br/>
 
 **Scattered Memory Collage Board (Gift)**
-![Memory Collage](public/assets/screenshot3.png)
+![Memory Collage](docs/screenshots/screenshot3.png)
 
 </div>
 
@@ -102,17 +103,20 @@ She opens the link and moves through six moments:
 
 | Layer | Choice |
 |---|---|
-| Frontend | React 18 + Vite 5 |
-| Styling | Tailwind CSS v3 + custom `@keyframes` |
-| Animations | GSAP (wax seal, bouquet, entrance) + Framer Motion (transitions) |
+| Frontend | React 19 + Vite 8 |
+| Language | TypeScript (strict) |
+| Styling | Tailwind CSS 4 (`@theme` tokens in `src/index.css`) |
+| Animations | GSAP (wax seal, bouquet, entrance) + Motion (transitions) |
 | Scratch effect | HTML5 Canvas — `destination-out` composite |
 | Touch particles | HTML5 Canvas — sparkle trail |
 | Music | Spotify iFrame Embed API |
-| Backend | Supabase (Postgres + Storage) + local disk fallback |
-| PIN security | `js-sha256` — pure JS, works over HTTP |
-| PWA | Vite PWA plugin, `manifest.webmanifest`, `sw.js` |
+| Backend | Supabase (Postgres + Storage) via RPCs; dev-only mock backend |
+| PIN security | Server-side `verify_gift_pin` RPC — `sha256(pin + salt)` check, attempt log, lockout |
+| PWA | `vite-plugin-pwa` (Workbox service worker + generated manifest) |
 | QR Code | `qrcode.react` |
 | Confetti | `canvas-confetti` |
+| Hosting | Vercel |
+| Tests | Vitest + Testing Library + jest-axe |
 
 ---
 
@@ -120,7 +124,7 @@ She opens the link and moves through six moments:
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) v16 or higher
+- [Node.js](https://nodejs.org/) v22 or higher (`package.json` enforces `>=22.22.2`)
 - npm (comes with Node)
 
 ### Installation
@@ -133,9 +137,16 @@ cd bloom
 # Install dependencies
 npm install
 
+# Copy the environment template and fill it in (or skip for local-only dev)
+cp .env.example .env
+
 # Start the dev server
 npm run dev
 ```
+
+No `.env` is fine for local testing: the dev-only mock backend (localStorage + local
+uploads) takes over when `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` are absent. A
+production build without them shows a configuration error instead.
 
 Open `http://localhost:5174` in your browser.
 
@@ -152,19 +163,23 @@ npm run build
 
 ## ⚙️ Supabase Setup (for cross-device links)
 
-> Skip this if you're only testing locally on one device. The local disk fallback handles everything on a single device.
+> Skip this if you're only testing locally on one device. The dev-only mock backend (localStorage + local uploads) handles everything on a single device.
 
 1. Create a free project at [supabase.com](https://supabase.com)
-2. Open the SQL editor and run `supabase/schema.sql`
-3. Create a storage bucket named `bloom-media` (set to private)
-4. Create a `.env` file in the project root:
+2. Open the SQL editor and run `supabase/schema.sql` (it creates the private `photos` bucket, the tables, the RLS policies and the RPCs; `supabase/migrations/` holds the same changes as ordered migrations for an existing project)
+3. Copy `.env.example` to `.env` and fill in the two frontend values from Project Settings → API:
 
 ```env
 VITE_SUPABASE_URL=https://yourproject.supabase.co
 VITE_SUPABASE_ANON_KEY=your_anon_key_here
 ```
 
-5. Restart the dev server — the app will use real Supabase automatically when these vars are present.
+4. Restart the dev server — the app will use real Supabase automatically when these vars are present.
+
+> **Never** put the `service_role` key in `.env` or anywhere else the frontend can see it.
+> Only the anon key belongs in the browser; the service role is used exclusively by the
+> Supabase edge functions (`sign-gift-media`, `revoke-gift`), where the platform injects it.
+> See `supabase/README.md` for the edge functions and the production cutover checklist.
 
 ---
 
@@ -172,35 +187,51 @@ VITE_SUPABASE_ANON_KEY=your_anon_key_here
 
 ```
 bloom/
+├── docs/
+│   ├── screenshots/          # README preview images
+│   └── superpowers/          # Design spec + implementation plan
 ├── public/
-│   ├── assets/               # Watercolor stickers, wallpaper, screenshots
-│   ├── manifest.webmanifest  # PWA manifest
-│   └── sw.js                 # Service worker (cache-first)
+│   ├── assets/               # Watercolor stickers and wallpaper
+│   └── icons/                # PWA icons (192, 512)
+├── scripts/
+│   └── optimize-assets.mjs   # sharp asset pipeline (npm run assets)
 ├── src/
 │   ├── assets/               # Statically imported component assets
-│   ├── components/
-│   │   └── ScratchPhoto.jsx  # Scratch-off polaroid card
-│   ├── pages/
-│   │   ├── ComposePage.jsx   # 6-step gift composition wizard
-│   │   └── GiftPage.jsx      # Full recipient experience state machine
-│   ├── App.jsx               # React Router config
-│   ├── App.css               # Root styles + custom animations
-│   ├── index.css             # Tailwind directives + design tokens
-│   └── supabase.js           # Supabase client + local disk fallback
+│   ├── features/
+│   │   ├── compose/          # 6-step wizard (steps/, validation, create-gift)
+│   │   ├── gift/             # Recipient experience (state machine, stages/, components)
+│   │   └── manage/           # Management link (summary + revoke)
+│   ├── lib/                  # Supabase client, types, scratch, file checks, dev mock
+│   ├── ui/                   # Button, Card primitives
+│   ├── test/                 # Vitest setup + smoke test
+│   ├── App.tsx               # React Router config
+│   ├── index.css             # Tailwind 4 import + @theme design tokens
+│   └── main.tsx              # Entry point
 ├── supabase/
-│   └── schema.sql            # Postgres table definitions
-├── vite.config.js            # Vite config + local upload middleware
-├── tailwind.config.js
+│   ├── functions/            # sign-gift-media, revoke-gift edge functions
+│   ├── migrations/           # Ordered additive SQL migrations
+│   ├── schema.sql            # Full reference schema for a fresh project
+│   └── verify-security.sql   # Post-migration assertions
+├── vercel.json               # SPA rewrite for Vercel
+├── vite.config.ts            # Vite + PWA config and dev mock middleware
+├── vitest.config.ts
 └── package.json
 ```
+
+The PWA manifest and service worker (`sw.js`) are generated at build time by
+`vite-plugin-pwa` into `dist/`; nothing is hand-maintained in `public/`.
 
 ---
 
 ## 🔒 Security Notes
 
-- PINs are hashed with SHA-256 via `js-sha256` before storage — the plain PIN is never saved
-- A random salt is generated per gift and stored alongside the hash
-- Media files in Supabase Storage are private — served via signed URLs generated at reveal time only
+- PINs are verified server-side by the `verify_gift_pin` RPC: Postgres checks `sha256(pin + salt)`, so the salt and hash never leave the database and the plain PIN is never stored
+- Legacy gifts keep working — they use the same `sha256(pin + salt)` scheme
+- Five failed attempts within 15 minutes lock the gift for 15 minutes
+- `gifts` and `photos` have Row Level Security with no anon policies; a narrow `gift_public` view exposes only the pre-PIN columns
+- Management links carry a one-time token; only its SHA-256 hash (`manage_token_hash`) is stored, and the `revoke-gift` edge function verifies it before deleting anything
+- Media files in Supabase Storage are private — short-lived (10 minute) signed URLs come from the `sign-gift-media` edge function after it re-verifies the PIN
+- The `service_role` key never enters the repo or the frontend; only the edge functions use it (injected by Supabase)
 - Gift IDs are random UUIDs — unguessable by enumeration
 
 ---
@@ -209,11 +240,13 @@ bloom/
 
 | Token | Value |
 |---|---|
-| Background | `#F2EAD9` cream |
-| Collage bg | `#6B0F1A` deep crimson |
-| Bouquet bg | `#4A5C3F` sage green |
-| Primary accent | `#8B2535` dark rose |
-| Script font | Monsieur La Doulaise |
+| Background | `#FFFDF6` cream light |
+| Surface | `#FFFEFA` raised / `#F2ECD9` sunken |
+| Collage bg | `#6B0F1A` deep crimson (default canvas) |
+| Bouquet bg | `#4B5E43` sage green |
+| Primary accent | `#6E1B24` crimson |
+| Ink | `#2B211C` / muted `#6B5D55` |
+| Script font | Dancing Script |
 | Display font | Playfair Display |
 | Body font | Outfit |
 
