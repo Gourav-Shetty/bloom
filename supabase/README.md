@@ -18,8 +18,9 @@ The storage bucket is **`photos`** (private). Older docs that say
 | file | what it does |
 |---|---|
 | `20261217120000_security.sql` | RLS lockdown on `gifts`/`photos`, owner-rights `gift_public` view, `pin_attempts` log with a deny policy, nullable `gifts.manage_token_hash`. |
+| `20261217120300_manage.sql` | `get_manage_state(gift_id, token)`: the anon-callable, security-definer summary behind the sender's management link. Returns `null` unless `sha256(token)` matches `manage_token_hash`. |
 
-Later migrations (`verify_pin`, write RPCs, manage, storage) are owned by their
+Later migrations (`verify_pin`, write RPCs, storage) are owned by their
 tasks; this README's cutover section stays authoritative for ordering.
 
 ## Local rehearsal (needs Docker + the Supabase CLI)
@@ -64,6 +65,55 @@ select * from gift_public;        -- public columns only
 select * from gifts;             -- 0 rows
 select pin_hash from gift_public; -- ERROR: column does not exist
 ```
+
+## Edge functions
+
+`supabase/functions/revoke-gift` permanently deletes a gift: it verifies the
+management token against `manage_token_hash`, removes the gift's storage
+objects (registered photo paths, the video, and anything left under the gift's
+folder), then deletes the gift row (photo rows cascade). It needs the service
+role, which Supabase injects as `SUPABASE_SERVICE_ROLE_KEY`; it never lives in
+this repo.
+
+```bash
+# Deploy (from the repo root, with the project linked and the CLI logged in):
+supabase functions deploy revoke-gift
+
+# Serve it locally (needs Docker) with the same env names:
+supabase functions serve revoke-gift --env-file supabase/.env.local
+
+# Invoke it against a seeded gift:
+curl -i -X POST http://localhost:54321/functions/v1/revoke-gift \
+  -H "Authorization: Bearer <anon key>" \
+  -H "Content-Type: application/json" \
+  -d '{"gift_id":"<gift uuid>","token":"<raw manage token>"}'
+```
+
+Deployment is part of the final deploy walkthrough; nothing here touches
+production by itself.
+
+## Backfilling the live gift's manage token
+
+Gifts created before the management link existed have a `null`
+`manage_token_hash` and no management link. To issue one for the live gift, run
+this **once** in the dashboard SQL editor with the live gift id filled in, and
+copy the returned token immediately - it is shown only once:
+
+```sql
+with token as (
+  select replace(gen_random_uuid()::text, '-', '')
+      || replace(gen_random_uuid()::text, '-', '') as raw
+)
+update gifts g
+   set manage_token_hash = encode(sha256(convert_to(t.raw, 'UTF8')), 'hex')
+  from token t
+ where g.id = '<LIVE_GIFT_ID>'
+returning t.raw as manage_token;
+```
+
+The management link is then `<app origin>/manage/<LIVE_GIFT_ID>/<manage_token>`.
+Hand it to the sender and store it nowhere else: re-running the snippet rotates
+the token and invalidates the previous link.
 
 ## Cutover: applying the security migration to production
 

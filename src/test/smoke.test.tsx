@@ -8,4 +8,10 @@ describe('app', () => {
     render(<App />)
     expect(await screen.findByText(/BLOOM/i, { selector: 'h1' })).toBeInTheDocument()
   })
+
+  it('routes /manage/:giftId/:token to the management page', async () => {
+    window.history.pushState({}, '', '/manage/gift-1/token-abc')
+    render(<App />)
+    expect(await screen.findByText(/management link is invalid/i)).toBeInTheDocument()
+  })
 })

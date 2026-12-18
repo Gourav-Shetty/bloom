@@ -4,15 +4,24 @@ import { QRCodeSVG } from 'qrcode.react'
 
 interface StepDoneProps {
   shareLink: string
+  manageLink: string
   recipientName: string
   onRestart: () => void
 }
 
-// Step 7: the finished gift link, its QR code and a way to start over.
-export default function StepDone({ shareLink, recipientName, onRestart }: StepDoneProps) {
-  const [copied, setCopied] = useState(false)
+type CopiedField = 'share' | 'manage'
 
-  const fallbackCopyText = (text: string) => {
+// Step 7: the finished gift link, its QR code, the private manage link and a
+// way to start over. Task 19 redesigns this screen; keep it functional here.
+export default function StepDone({ shareLink, manageLink, recipientName, onRestart }: StepDoneProps) {
+  const [copied, setCopied] = useState<CopiedField | null>(null)
+
+  const markCopied = (field: CopiedField) => {
+    setCopied(field)
+    setTimeout(() => setCopied(null), 2000)
+  }
+
+  const fallbackCopyText = (text: string, field: CopiedField) => {
     try {
       const textArea = document.createElement('textarea')
       textArea.value = text
@@ -25,8 +34,7 @@ export default function StepDone({ shareLink, recipientName, onRestart }: StepDo
       const successful = document.execCommand('copy')
       document.body.removeChild(textArea)
       if (successful) {
-        setCopied(true)
-        setTimeout(() => setCopied(false), 2000)
+        markCopied(field)
       } else {
         alert('Failed to copy link. Please manually copy: ' + text)
       }
@@ -36,19 +44,16 @@ export default function StepDone({ shareLink, recipientName, onRestart }: StepDo
     }
   }
 
-  const copyToClipboard = () => {
+  const copyToClipboard = (text: string, field: CopiedField) => {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      navigator.clipboard.writeText(shareLink)
-        .then(() => {
-          setCopied(true)
-          setTimeout(() => setCopied(false), 2000)
-        })
+      navigator.clipboard.writeText(text)
+        .then(() => markCopied(field))
         .catch(err => {
           console.error('Clipboard copy failed: ', err)
-          fallbackCopyText(shareLink)
+          fallbackCopyText(text, field)
         })
     } else {
-      fallbackCopyText(shareLink)
+      fallbackCopyText(text, field)
     }
   }
 
@@ -69,10 +74,10 @@ export default function StepDone({ shareLink, recipientName, onRestart }: StepDo
       <div className="w-full max-w-md bg-white/70 border-2 border-dashed border-[#D4A0A0] rounded-xl p-2.5 flex items-center justify-between shadow-xs">
         <span className="text-xs text-stone-600 truncate pl-3 pr-2 font-mono font-semibold">{shareLink}</span>
         <button
-          onClick={copyToClipboard}
+          onClick={() => copyToClipboard(shareLink, 'share')}
           className="bg-[#6B0F1A] hover:bg-[#8B1A27] text-white px-4 py-2.5 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold shadow-md active:scale-95"
         >
-          {copied ? (
+          {copied === 'share' ? (
             <>
               <Check className="w-3.5 h-3.5" /> Copied
             </>
@@ -83,6 +88,35 @@ export default function StepDone({ shareLink, recipientName, onRestart }: StepDo
           )}
         </button>
       </div>
+
+      {manageLink && (
+        <div className="w-full max-w-md bg-white/70 border-2 border-dashed border-[#728C69]/50 rounded-xl p-2.5 flex items-center justify-between shadow-xs">
+          <div className="min-w-0 pl-3 pr-2 text-left">
+            <div className="text-[10px] uppercase tracking-[0.18em] text-[#4B5E43] font-bold">Private manage link</div>
+            <span className="text-xs text-stone-600 truncate block font-mono font-semibold">{manageLink}</span>
+          </div>
+          <button
+            onClick={() => copyToClipboard(manageLink, 'manage')}
+            className="bg-[#728C69] hover:bg-[#4B5E43] text-white px-4 py-2.5 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold shadow-md active:scale-95"
+          >
+            {copied === 'manage' ? (
+              <>
+                <Check className="w-3.5 h-3.5" /> Copied
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5" /> Copy
+              </>
+            )}
+          </button>
+        </div>
+      )}
+
+      {manageLink && (
+        <p className="text-xs text-[#6B0F1A] font-semibold max-w-md">
+          Save the manage link somewhere safe - it is the only way to delete this gift later.
+        </p>
+      )}
 
       <button
         onClick={onRestart}

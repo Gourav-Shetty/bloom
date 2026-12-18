@@ -157,4 +157,39 @@ describe('mock rpc backend', () => {
 
     expect(data).toMatchObject({ ok: true })
   })
+
+  it('shows the manage state and revokes the gift only with its manage token', async () => {
+    const mockClient = await loadClient({ gifts: {}, photos: [] })
+    const { data: created } = await mockClient.rpc('create_gift', {
+      p_sender: 'Romeo', p_recipient: 'Juliet', p_monogram: 'RJ', p_pin: '1234', p_message: 'hi',
+      p_bouquet: 'blushing-roses', p_theme: 'red-valentine', p_spotify: null, p_scheduled: null,
+    })
+    const { gift_id: giftId, manage_token: manageToken } = created as unknown as {
+      gift_id: string
+      manage_token: string
+    }
+    await mockClient.rpc('add_gift_photo', {
+      p_gift_id: giftId, p_manage_token: manageToken, p_path: `${giftId}/a.jpg`, p_order: 0,
+    })
+
+    const { data: hidden } = await mockClient.rpc('get_manage_state', { p_gift_id: giftId, p_token: 'wrong' })
+    expect(hidden).toBeNull()
+
+    const { data: state } = await mockClient.rpc('get_manage_state', { p_gift_id: giftId, p_token: manageToken })
+    expect(state).toMatchObject({ recipient_name: 'Juliet', photos_count: 1 })
+
+    const { error: forbidden } = await mockClient.functions.invoke('revoke-gift', {
+      body: { gift_id: giftId, token: 'wrong' },
+    })
+    expect(forbidden).toMatchObject({ context: { status: 403 } })
+
+    const { data: revoked } = await mockClient.functions.invoke('revoke-gift', {
+      body: { gift_id: giftId, token: manageToken },
+    })
+    expect(revoked).toEqual({ deleted: true })
+
+    const { data: gone } = await mockClient.rpc('get_manage_state', { p_gift_id: giftId, p_token: manageToken })
+    expect(gone).toBeNull()
+    expect(JSON.parse(localStorage.getItem('bloom_photos') || '[]')).toEqual([])
+  })
 })

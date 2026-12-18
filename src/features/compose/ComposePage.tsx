@@ -19,6 +19,7 @@ const STEP_ONE_ALERT = 'Please fill out all fields in Step 1 (Monogram must be 2
 /** What the success screen needs after the gift and its photos are stored. */
 interface ComposeResult extends CreatedGift {
   shareLink: string
+  manageLink: string
 }
 
 export default function ComposePage() {
@@ -157,6 +158,7 @@ export default function ComposePage() {
         giftId,
         manageToken,
         shareLink: `${window.location.origin}/g/${giftId}`,
+        manageLink: `${window.location.origin}/manage/${giftId}/${manageToken}`,
       })
       setStep(7) // Completed Step
     } catch (err) {
@@ -309,7 +311,12 @@ export default function ComposePage() {
         )}
 
         {step === 7 && (
-          <StepDone shareLink={result?.shareLink ?? ''} recipientName={recipientName} onRestart={restart} />
+          <StepDone
+            shareLink={result?.shareLink ?? ''}
+            manageLink={result?.manageLink ?? ''}
+            recipientName={recipientName}
+            onRestart={restart}
+          />
         )}
 
         {step <= 6 && (

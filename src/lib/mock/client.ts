@@ -20,9 +20,14 @@ type MockInsertResult = Promise<{ data: MockRow | MockRow[]; error: null }> & {
   select: () => MockInsertResult
 }
 
-type MockClientShape = Pick<SupabaseClient, 'from' | 'storage' | 'rpc'> & { isMock: true }
+type MockClientShape = Pick<SupabaseClient, 'from' | 'storage' | 'rpc' | 'functions'> & { isMock: true }
 
 type MockRpcResult = { data: unknown; error: { message: string } | null }
+
+type MockInvokeResult = {
+  data: unknown
+  error: { message: string; context: { status: number } } | null
+}
 
 // Fallback ID generator (non-secure, no browser crypto API needed)
 export function generateUUID(): string {
@@ -416,6 +421,22 @@ async function mockRpc(fn: string, args: MockRow = {}): Promise<MockRpcResult> {
       return { data: null, error: null }
     }
 
+    case 'get_manage_state': {
+      const gift = mockDb.gifts[giftId]
+      if (!gift || !gift.manage_token_hash || gift.manage_token_hash !== jsSha256(String(args.p_token ?? ''))) {
+        return { data: null, error: null }
+      }
+      const photosCount = mockDb.photos.filter(photo => photo.gift_id === giftId).length
+      return {
+        data: {
+          recipient_name: gift.recipient_name,
+          created_at: gift.created_at ?? null,
+          photos_count: photosCount,
+        },
+        error: null,
+      }
+    }
+
     case 'verify_gift_pin': {
       const gift = mockDb.gifts[giftId]
       if (!gift) return { data: { ok: false, code: 'WRONG_PIN' }, error: null }
@@ -445,10 +466,40 @@ async function mockRpc(fn: string, args: MockRow = {}): Promise<MockRpcResult> {
   }
 }
 
+/**
+ * Dev-only stand-in for the edge functions the app invokes. `revoke-gift`
+ * mirrors the real function: token check, then delete the gift and its photos.
+ * The Vite mock DB has no delete endpoint, so the deletion is local to this
+ * browser's mock tables (a reload can resurrect the row from mock_db.json).
+ */
+async function mockInvoke(functionName: string, options?: { body?: unknown }): Promise<MockInvokeResult> {
+  ensureMockDbLoaded()
+
+  if (functionName !== 'revoke-gift') {
+    return { data: null, error: { message: `Unknown function: ${functionName}`, context: { status: 404 } } }
+  }
+
+  const body = (options?.body ?? {}) as { gift_id?: unknown; token?: unknown }
+  const giftId = String(body.gift_id ?? '')
+  const gift = mockDb.gifts[giftId]
+
+  if (!gift) return { data: null, error: { message: 'Not found', context: { status: 404 } } }
+  if (!gift.manage_token_hash || gift.manage_token_hash !== jsSha256(String(body.token ?? ''))) {
+    return { data: null, error: { message: 'Forbidden', context: { status: 403 } } }
+  }
+
+  delete mockDb.gifts[giftId]
+  mockDb.photos = mockDb.photos.filter(photo => photo.gift_id !== giftId)
+  saveMockDb()
+
+  return { data: { deleted: true }, error: null }
+}
+
 const mockClientShape = {
   from: (table: string) => new MockTable(table),
   storage: mockStorageClient,
   rpc: mockRpc,
+  functions: { invoke: mockInvoke },
   isMock: true,
 } as unknown as MockClientShape
 
