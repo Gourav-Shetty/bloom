@@ -19,24 +19,36 @@ export interface ComposeDraft {
   photos: ComposePhoto[]
 }
 
+/** One validation message per invalid field, keyed by the field's draft name. */
+export interface FieldErrors {
+  [field: string]: string
+}
+
 /**
- * Rules enforced when leaving a wizard step, mirroring the alerts the page
- * showed before the split. Returns one message per broken rule, and an empty
- * array when the step is valid.
+ * Rules enforced when leaving a wizard step, keyed by the field that broke
+ * them so each message can render under its own input. Empty when valid.
  */
-export function validateStep(step: number, draft: ComposeDraft): string[] {
+export function validateStepFields(step: number, draft: ComposeDraft): FieldErrors {
   switch (step) {
     case 1: {
-      const errors: string[] = []
-      if (!draft.senderName) errors.push('Please enter your name.')
-      if (!draft.recipientName) errors.push('Please enter her name.')
-      if (draft.monogram.length !== 2) errors.push('Monogram must be 2 characters.')
-      if (!/^\d{4}$/.test(draft.pin)) errors.push('PIN must be 4 digits.')
+      const errors: FieldErrors = {}
+      if (!draft.senderName) errors.senderName = 'Please enter your name.'
+      if (!draft.recipientName) errors.recipientName = 'Please enter her name.'
+      if (draft.monogram.length !== 2) errors.monogram = 'Monogram must be 2 characters.'
+      if (!/^\d{4}$/.test(draft.pin)) errors.pin = 'PIN must be 4 digits.'
       return errors
     }
     case 3:
-      return draft.message ? [] : ['Please write your message scroll.']
+      return draft.message ? {} : { message: 'Please write your message scroll.' }
     default:
-      return []
+      return {}
   }
+}
+
+/**
+ * The same rules as a flat list of messages, in field order. Kept for callers
+ * that only need to know whether a step can advance.
+ */
+export function validateStep(step: number, draft: ComposeDraft): string[] {
+  return Object.values(validateStepFields(step, draft))
 }

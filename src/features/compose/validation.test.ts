@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { validateStep, type ComposeDraft } from './validation'
+import { validateStep, validateStepFields, type ComposeDraft } from './validation'
 
 function draft(overrides: Partial<ComposeDraft> = {}): ComposeDraft {
   return {
@@ -52,5 +52,30 @@ describe('validateStep', () => {
     expect(validateStep(4, draft({ pin: '' }))).toEqual([])
     expect(validateStep(5, draft({ message: '' }))).toEqual([])
     expect(validateStep(6, draft({ monogram: '' }))).toEqual([])
+  })
+})
+
+describe('validateStepFields', () => {
+  it('keys each message by the field that broke it', () => {
+    expect(validateStepFields(1, draft({ senderName: '', pin: '12' }))).toEqual({
+      senderName: 'Please enter your name.',
+      pin: 'PIN must be 4 digits.',
+    })
+  })
+
+  it('returns no keys for a valid step', () => {
+    expect(validateStepFields(1, draft())).toEqual({})
+    expect(validateStepFields(2, draft())).toEqual({})
+  })
+
+  it('keys the message error on step 3', () => {
+    expect(validateStepFields(3, draft({ message: '' }))).toEqual({
+      message: 'Please write your message scroll.',
+    })
+  })
+
+  it('stays in sync with validateStep', () => {
+    const broken = draft({ recipientName: '', monogram: 'R', pin: 'abcd' })
+    expect(validateStep(1, broken)).toEqual(Object.values(validateStepFields(1, broken)))
   })
 })

@@ -1,36 +1,48 @@
 import { FileText } from 'lucide-react'
+import { FieldError } from '../Wizard'
+import type { FieldErrors } from '../validation'
 
 interface StepLetterProps {
   monogram: string
   message: string
+  /** Inline messages keyed by field name; the message textarea's id is the key. */
+  errors?: FieldErrors
   onMessageChange: (value: string) => void
 }
 
 // Step 3: write the love letter shown on the dark parchment scroll.
-export default function StepLetter({ monogram, message, onMessageChange }: StepLetterProps) {
+export default function StepLetter({ monogram, message, errors = {}, onMessageChange }: StepLetterProps) {
   return (
     <div className="space-y-6">
       <h2 className="text-xl font-serif text-stone-800 flex items-center gap-2 border-b border-[#D4A0A0]/20 pb-2">
         <FileText className="w-5 h-5 text-[#6B0F1A]" /> Step 3: Write Your Message Scroll
       </h2>
-      <label className="block font-script text-2xl text-[#6B0F1A] mb-1">Your Heartfelt Message</label>
-      <div className="relative rounded-xl p-6 bg-scroll-dark shadow-2xl border border-stone-800">
+      <label htmlFor="message" className="block font-script text-2xl text-[#6B0F1A] mb-1">Your Heartfelt Message</label>
+      <div
+        className={`relative rounded-xl p-6 bg-scroll-dark shadow-2xl ${
+          errors.message ? 'border-2 border-red-400' : 'border border-stone-800'
+        }`}
+      >
         <div className="flex justify-center mb-6">
           <div className="w-12 h-12 rounded-full border border-stone-700 bg-stone-900 flex items-center justify-center font-serif text-white font-bold tracking-widest text-xs shadow-md">
             {monogram ? monogram.substring(0, 2).toUpperCase() : 'M'}
           </div>
         </div>
         <textarea
+          id="message"
           value={message}
           onChange={(e) => onMessageChange(e.target.value)}
           placeholder="My dearest... write your letters, secrets, and declarations here."
           rows={8}
+          aria-invalid={errors.message ? true : undefined}
+          aria-describedby={errors.message ? 'message-error' : undefined}
           className="w-full bg-transparent border-0 outline-hidden text-white font-script text-2xl tracking-wider leading-relaxed placeholder-stone-600 resize-none text-center focus:ring-0"
         />
         <div className="text-center mt-4 text-xs text-stone-600 font-sans">
           Rendered on a dark parchment scroll with matching font colors
         </div>
       </div>
+      <FieldError field="message" message={errors.message} />
     </div>
   )
 }

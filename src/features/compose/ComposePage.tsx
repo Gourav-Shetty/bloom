@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import type { DragEvent } from 'react'
-import { ChevronLeft, ChevronRight, Flower2, Sparkles } from 'lucide-react'
 import { BUCKET, generateUUID, supabase } from '../../lib/supabase'
 import { DEFAULT_SPOTIFY_LINK } from './presets'
 import { createGift, getTrackId, type CreatedGift } from './create-gift'
-import { validateStep, type ComposeDraft, type ComposePhoto } from './validation'
+import { validateStepFields, type ComposeDraft, type ComposePhoto, type FieldErrors } from './validation'
+import { Wizard } from './Wizard'
 import StepNames from './steps/StepNames'
 import StepBouquet from './steps/StepBouquet'
 import StepLetter from './steps/StepLetter'
@@ -13,8 +13,8 @@ import StepPhotos from './steps/StepPhotos'
 import StepTheme from './steps/StepTheme'
 import StepDone from './steps/StepDone'
 
-/** Kept verbatim from the pre-split page until the compose UI slice replaces alerts. */
-const STEP_ONE_ALERT = 'Please fill out all fields in Step 1 (Monogram must be 2 characters, PIN must be 4 digits).'
+/** The compose wizard proper has six steps; step seven is the success screen. */
+const TOTAL_STEPS = 6
 
 /** What the success screen needs after the gift and its photos are stored. */
 interface ComposeResult extends CreatedGift {
@@ -26,6 +26,11 @@ export default function ComposePage() {
   const [step, setStep] = useState(1)
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<ComposeResult | null>(null)
+
+  // Inline validation: one message per field, keyed by the field's input id.
+  const [errors, setErrors] = useState<FieldErrors>({})
+  // Submission failures have no field to sit under; they show above the rail.
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   // Form States
   const [senderName, setSenderName] = useState('')
@@ -59,21 +64,50 @@ export default function ComposePage() {
     photos,
   }
 
-  // Navigation handlers
-  const nextStep = () => {
-    const errors = validateStep(step, draft)
-    if (errors.length > 0) {
-      // The wizard still reports through alert() until the compose UI slice.
-      alert(step === 1 ? STEP_ONE_ALERT : errors[0])
-      return
-    }
-    setStep(prev => Math.min(prev + 1, 6))
+  // Navigation handlers. The wizard only asks to move; this page decides
+  // whether the current step is valid enough to leave it.
+  const clearError = (field: string) => {
+    setErrors((prev) => {
+      if (!prev[field]) return prev
+      const next = { ...prev }
+      delete next[field]
+      return next
+    })
   }
 
-  const prevStep = () => setStep(prev => Math.max(prev - 1, 1))
+  const handleStepChange = (next: number) => {
+    if (next < 1) return
+    setSubmitError(null)
+
+    if (next > step) {
+      const stepErrors = validateStepFields(step, draft)
+      setErrors(stepErrors)
+      if (Object.keys(stepErrors).length > 0) {
+        // Focus the first offending input in reading order so its alert is
+        // announced in context. Field ids double as the error keys.
+        const firstInvalid = Array.from(
+          document.querySelectorAll<HTMLElement>('input[id], textarea[id], select[id]'),
+        ).find((element) => stepErrors[element.id])
+        firstInvalid?.focus()
+        return
+      }
+    } else {
+      setErrors({})
+    }
+    setSubmitError(null)
+
+    // Past the last step means "submit": generate the gift instead of moving.
+    if (next > TOTAL_STEPS) {
+      void handleGenerateGift()
+      return
+    }
+    setStep(next)
+  }
 
   const restart = () => {
     setStep(1)
+    setErrors({})
+    setSubmitError(null)
     setPhotos([])
     setResult(null)
     setMessage('')
@@ -126,7 +160,9 @@ export default function ComposePage() {
 
   // Create Gift Handler: the RPC owns the salt, PIN hash and manage token.
   const handleGenerateGift = async () => {
+    if (loading) return
     setLoading(true)
+    setSubmitError(null)
     try {
       const { giftId, manageToken } = await createGift(supabase, draft)
 
@@ -154,10 +190,12 @@ export default function ComposePage() {
         shareLink: `${window.location.origin}/g/${giftId}`,
         manageLink: `${window.location.origin}/manage/${giftId}/${manageToken}`,
       })
-      setStep(7) // Completed Step
+      setStep(TOTAL_STEPS + 1) // Completed Step
     } catch (err) {
       console.error(err)
-      alert('Error generating your gift: ' + (err instanceof Error ? err.message : String(err)))
+      setSubmitError(
+        'Could not generate your gift: ' + (err instanceof Error ? err.message : String(err)),
+      )
     } finally {
       setLoading(false)
     }
@@ -212,7 +250,7 @@ export default function ComposePage() {
         <div className="absolute bottom-24 left-6 text-[#C48F97] opacity-25 text-lg select-none pointer-events-none">✿</div>
         <div className="absolute bottom-8 right-12 text-[#C48F97] opacity-15 text-lg select-none pointer-events-none">✦</div>
 
-        {step <= 6 && (
+        {step <= TOTAL_STEPS && (
           <div>
             <div className="text-center mb-8 relative">
               <h1 className="font-serif text-4xl md:text-5xl text-[#6B0F1A] font-bold tracking-widest flex items-center justify-center gap-2">
@@ -226,124 +264,84 @@ export default function ComposePage() {
               </p>
             </div>
 
-            <div className="flex items-center justify-between mb-8 max-w-md mx-auto relative px-4">
-              <div className="absolute h-0.5 bg-[#D4A0A0]/35 left-4 right-4 top-1/2 -translate-y-1/2 -z-10" />
-              {[1, 2, 3, 4, 5, 6].map((idx) => {
-                const isActive = step === idx
-                const isCompleted = step > idx
-                return (
-                  <div
-                    key={idx}
-                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 bg-[#FDF8F4] border border-[#D4A0A0]/30 shadow-xs relative ${
-                      isActive ? 'scale-115 ring-4 ring-rose-100/50' : ''
-                    }`}
-                  >
-                    <Flower2
-                      className={`w-6 h-6 transition-all duration-300 ${
-                        isActive
-                          ? 'text-pink-500 fill-pink-300 animate-pulse'
-                          : isCompleted
-                            ? 'text-[#6B0F1A] fill-[#6B0F1A]'
-                            : 'text-[#D4A0A0]/40 fill-transparent'
-                      }`}
-                    />
-                    <span className="absolute -bottom-5 text-[9px] font-sans font-bold text-stone-400 tracking-wider">
-                      Step {idx}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
+            <Wizard
+              step={step}
+              totalSteps={TOTAL_STEPS}
+              onStepChange={handleStepChange}
+              busy={loading}
+            >
+              {step === 1 && (
+                <StepNames
+                  senderName={senderName}
+                  recipientName={recipientName}
+                  monogram={monogram}
+                  pin={pin}
+                  scheduledFor={scheduledFor}
+                  errors={errors}
+                  onSenderNameChange={(value) => { setSenderName(value); clearError('senderName') }}
+                  onRecipientNameChange={(value) => { setRecipientName(value); clearError('recipientName') }}
+                  onMonogramChange={(value) => { setMonogram(value); clearError('monogram') }}
+                  onPinChange={(value) => { setPin(value); clearError('pin') }}
+                  onScheduledForChange={setScheduledFor}
+                />
+              )}
+
+              {step === 2 && (
+                <StepBouquet bouquetStyle={bouquetStyle} onBouquetStyleChange={setBouquetStyle} />
+              )}
+
+              {step === 3 && (
+                <StepLetter
+                  monogram={monogram}
+                  message={message}
+                  errors={errors}
+                  onMessageChange={(value) => { setMessage(value); clearError('message') }}
+                />
+              )}
+
+              {step === 4 && (
+                <StepSoundtrack
+                  spotifyLink={spotifyLink}
+                  trackId={currentTrackId}
+                  onSpotifyLinkChange={setSpotifyLink}
+                />
+              )}
+
+              {step === 5 && (
+                <StepPhotos
+                  photos={photos}
+                  fileInputRef={fileInputRef}
+                  onUpload={handlePhotoUpload}
+                  onRemove={removePhoto}
+                  onDragStart={handleDragStart}
+                  onDragOver={handleDragOver}
+                  onDrop={handleDrop}
+                />
+              )}
+
+              {step === 6 && (
+                <StepTheme stickerTheme={stickerTheme} onStickerThemeChange={setStickerTheme} />
+              )}
+
+              {submitError && (
+                <p
+                  role="alert"
+                  className="mt-6 rounded-lg border border-red-300 bg-red-50/70 px-4 py-3 font-sans text-sm text-red-800"
+                >
+                  {submitError}
+                </p>
+              )}
+            </Wizard>
           </div>
         )}
 
-        {step === 1 && (
-          <StepNames
-            senderName={senderName}
-            recipientName={recipientName}
-            monogram={monogram}
-            pin={pin}
-            scheduledFor={scheduledFor}
-            onSenderNameChange={setSenderName}
-            onRecipientNameChange={setRecipientName}
-            onMonogramChange={setMonogram}
-            onPinChange={setPin}
-            onScheduledForChange={setScheduledFor}
-          />
-        )}
-
-        {step === 2 && (
-          <StepBouquet bouquetStyle={bouquetStyle} onBouquetStyleChange={setBouquetStyle} />
-        )}
-
-        {step === 3 && (
-          <StepLetter monogram={monogram} message={message} onMessageChange={setMessage} />
-        )}
-
-        {step === 4 && (
-          <StepSoundtrack
-            spotifyLink={spotifyLink}
-            trackId={currentTrackId}
-            onSpotifyLinkChange={setSpotifyLink}
-          />
-        )}
-
-        {step === 5 && (
-          <StepPhotos
-            photos={photos}
-            fileInputRef={fileInputRef}
-            onUpload={handlePhotoUpload}
-            onRemove={removePhoto}
-            onDragStart={handleDragStart}
-            onDragOver={handleDragOver}
-            onDrop={handleDrop}
-          />
-        )}
-
-        {step === 6 && (
-          <StepTheme stickerTheme={stickerTheme} onStickerThemeChange={setStickerTheme} />
-        )}
-
-        {step === 7 && (
+        {step === TOTAL_STEPS + 1 && (
           <StepDone
             shareLink={result?.shareLink ?? ''}
             manageLink={result?.manageLink ?? ''}
             recipientName={recipientName}
             onRestart={restart}
           />
-        )}
-
-        {step <= 6 && (
-          <div className="flex items-center justify-between border-t-2 border-dashed border-[#D4A0A0]/20 pt-6 mt-8">
-            <button
-              onClick={prevStep}
-              disabled={step === 1}
-              className={`flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold hover:scale-[1.03] active:scale-[0.98] transition-all duration-200 ${
-                step === 1
-                  ? 'text-stone-300 cursor-not-allowed border border-stone-200/50 bg-stone-50/20'
-                  : 'text-stone-700 hover:bg-stone-50 border-2 border-dashed border-[#D4A0A0] bg-white/70'
-              }`}
-            >
-              <ChevronLeft className="w-4 h-4" /> Back
-            </button>
-
-            {step < 6 ? (
-              <button
-                onClick={nextStep}
-                className="bg-[#6B0F1A] hover:bg-[#8B1A27] text-white px-5 py-2.5 rounded-lg flex items-center gap-1.5 text-sm font-semibold shadow-md hover:shadow-lg hover:scale-[1.03] active:scale-[0.98] transition-all duration-200"
-              >
-                Next <ChevronRight className="w-4 h-4" />
-              </button>
-            ) : (
-              <button
-                onClick={handleGenerateGift}
-                disabled={loading}
-                className="bg-[#728C69] hover:bg-[#4B5E43] text-white px-6 py-2.5 rounded-lg flex items-center gap-1.5 text-sm font-semibold shadow-md hover:shadow-lg disabled:opacity-50 hover:scale-[1.03] active:scale-[0.98] transition-all duration-200"
-              >
-                {loading ? 'Locking in...' : 'Generate Collage'} <Sparkles className="w-4 h-4" />
-              </button>
-            )}
-          </div>
         )}
       </div>
     </div>

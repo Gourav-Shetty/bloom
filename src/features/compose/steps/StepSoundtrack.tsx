@@ -17,8 +17,9 @@ export default function StepSoundtrack({ spotifyLink, trackId, onSpotifyLinkChan
 
       <div className="space-y-4">
         <div>
-          <label className="block font-script text-2xl text-[#6B0F1A] mb-1">Choose a song for her</label>
+          <label htmlFor="spotifyLink" className="block font-script text-2xl text-[#6B0F1A] mb-1">Choose a song for her</label>
           <input
+            id="spotifyLink"
             type="text"
             value={spotifyLink}
             onChange={(e) => onSpotifyLinkChange(e.target.value)}
