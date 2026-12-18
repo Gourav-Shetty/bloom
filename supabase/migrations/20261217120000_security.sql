@@ -32,6 +32,11 @@ with (security_invoker = false) as
 select id, sender_name, recipient_name, scheduled_for, bouquet_style, sticker_theme
   from gifts;
 
+-- The view is auto-updatable and runs with owner rights, and Supabase's
+-- default privileges hand anon/authenticated ALL on new public relations:
+-- strip every write grant, then hand back read-only access.
+revoke all on gift_public from anon, authenticated;
+revoke all on gift_public from public;
 grant select on gift_public to anon;
 
 -- 4. RLS lockdown. gifts/photos get NO anon policies: direct access returns

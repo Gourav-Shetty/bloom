@@ -107,6 +107,10 @@ Then redeploy the previous client.
 - `gift_public` is deliberately an owner-rights view (`security_invoker =
   false`) so `anon` can read it while `gifts` itself is RLS-denied. Do not
   "harden" it to `security_invoker = true`; that would lock the recipient out.
+- `gift_public` is read-only: all grants for `anon`/`authenticated` are revoked
+  and only `SELECT` is handed back to `anon`. It is an auto-updatable view, so
+  re-granting write access would let the anon key edit or delete gifts through
+  it. `verify-security.sql` asserts this.
 - `gifts`, `photos` and `pin_attempts` have RLS enabled with no permissive
   anon policies. All access is the view (public columns) or security-definer
   RPCs (everything else).

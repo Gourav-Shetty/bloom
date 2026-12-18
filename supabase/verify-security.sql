@@ -11,7 +11,7 @@
 --   EXCEPTION FAIL: ...   (the statement errors, so a failure is loud)
 -- The final section (expected error) is commented with what you should see.
 --
--- Before running, set the live gift id in section 7 if you want the live-gift
+-- Before running, set the live gift id in section 13 if you want the live-gift
 -- check; otherwise that block is skipped.
 -- =============================================================================
 
@@ -130,7 +130,31 @@ begin
   raise notice 'PASS: anon has SELECT on gift_public';
 end $$;
 
--- 8. No permissive anon (or PUBLIC) policy survives on gifts/photos. If this
+-- 8. The view is READ-ONLY for API roles. Supabase's default privileges grant
+--    ALL on new relations to anon/authenticated, and an owner-rights view is
+--    auto-updatable: without the revoke, anon could edit or delete gifts
+--    through it.
+do $$
+declare
+  priv text;
+  offenders text := '';
+begin
+  foreach priv in array array['insert', 'update', 'delete', 'truncate']
+  loop
+    if has_table_privilege('anon', 'public.gift_public', priv) then
+      offenders := offenders || format(' anon:%s', priv);
+    end if;
+    if has_table_privilege('authenticated', 'public.gift_public', priv) then
+      offenders := offenders || format(' authenticated:%s', priv);
+    end if;
+  end loop;
+  if offenders <> '' then
+    raise exception 'FAIL: gift_public still grants write privileges:%', offenders;
+  end if;
+  raise notice 'PASS: gift_public is read-only for anon/authenticated';
+end $$;
+
+-- 9. No permissive anon (or PUBLIC) policy survives on gifts/photos. If this
 --    fails, the production project still has a legacy policy to remove.
 do $$
 declare
@@ -149,7 +173,7 @@ begin
   raise notice 'PASS: no permissive anon policies on gifts/photos';
 end $$;
 
--- 9. pin_attempts carries the restrictive deny for API roles.
+-- 10. pin_attempts carries the restrictive deny for API roles.
 do $$
 begin
   if not exists (
@@ -165,8 +189,8 @@ begin
   raise notice 'PASS: pin_attempts denies anon via a restrictive policy';
 end $$;
 
--- 10. Behaviour as anon: the view is readable, the base tables disclose
---     nothing. (Role switch is local to this block.)
+-- 11. Behaviour as anon: the view is readable (but not writable), the base
+--     tables disclose nothing. (Role switch is local to this block.)
 do $$
 declare
   n bigint;
@@ -194,6 +218,16 @@ begin
   end if;
   raise notice 'PASS: anon sees 0 rows in pin_attempts';
 
+  -- A write through the view must fail even if a grant ever sneaks back.
+  -- (Attempted while still anon; the failed write rolls back on its own.)
+  begin
+    update gift_public set sender_name = sender_name;
+    raise exception 'FAIL: anon can UPDATE through gift_public';
+  exception
+    when insufficient_privilege then
+      raise notice 'PASS: anon UPDATE through gift_public is denied';
+  end;
+
   reset role;
 exception
   when others then
@@ -201,7 +235,7 @@ exception
     raise;
 end $$;
 
--- 11. pin_hash cannot be selected from the view.
+-- 12. pin_hash cannot be selected from the view.
 do $$
 begin
   begin
@@ -213,7 +247,7 @@ begin
   end;
 end $$;
 
--- 12. Live-gift check: paste the live gift's uuid into live_gift_id first.
+-- 13. Live-gift check: paste the live gift's uuid into live_gift_id first.
 do $$
 declare
   live_gift_id uuid := null; -- TODO: set to the live gift's id before running
@@ -223,7 +257,7 @@ declare
   view_rows int;
 begin
   if live_gift_id is null then
-    raise notice 'SKIP: live-gift check (set live_gift_id in section 12)';
+    raise notice 'SKIP: live-gift check (set live_gift_id in section 13)';
     return;
   end if;
 
@@ -251,7 +285,7 @@ begin
 end $$;
 
 -- =============================================================================
--- 13. Expected error: anon cannot insert into pin_attempts.
+-- 14. Expected error: anon cannot insert into pin_attempts.
 --     Run this last, on its own. Expected:
 --       ERROR: new row violates row-level security policy for table "pin_attempts"
 --     (or: permission denied for table pin_attempts)

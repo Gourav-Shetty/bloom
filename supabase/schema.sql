@@ -43,6 +43,9 @@ WITH (security_invoker = false) AS
 SELECT id, sender_name, recipient_name, scheduled_for, bouquet_style, sticker_theme
 FROM gifts;
 
+-- Read-only: default privileges grant ALL on new relations to API roles.
+REVOKE ALL ON gift_public FROM anon, authenticated;
+REVOKE ALL ON gift_public FROM public;
 GRANT SELECT ON gift_public TO anon;
 
 ALTER TABLE gifts ENABLE ROW LEVEL SECURITY;
