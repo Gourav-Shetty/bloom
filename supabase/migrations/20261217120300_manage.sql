@@ -33,7 +33,7 @@ begin
   -- empty here, so sha256 is schema-qualified.
   if not found
      or v_gift.manage_token_hash is null
-     or encode(extensions.sha256(convert_to(coalesce(p_token, ''), 'UTF8')), 'hex') is distinct from v_gift.manage_token_hash then
+     or encode(sha256(convert_to(coalesce(p_token, ''), 'UTF8')), 'hex') is distinct from v_gift.manage_token_hash then
     return null;
   end if;
 
