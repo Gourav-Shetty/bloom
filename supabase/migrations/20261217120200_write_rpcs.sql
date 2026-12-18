@@ -102,6 +102,8 @@ begin
   v_manage_token := replace(gen_random_uuid()::text, '-', '')
                      || replace(gen_random_uuid()::text, '-', '');
 
+  -- pgcrypto lives in the `extensions` schema on Supabase and search_path is
+  -- empty here, so sha256 is schema-qualified.
   insert into public.gifts (
     sender_name, recipient_name, monogram, salt, pin_hash, message,
     bouquet_style, sticker_theme, spotify_track_id, scheduled_for,
@@ -111,13 +113,13 @@ begin
     p_recipient,
     upper(left(coalesce(p_monogram, ''), 2)),
     v_salt,
-    encode(sha256(convert_to(coalesce(p_pin, '') || v_salt, 'UTF8')), 'hex'),
+    encode(extensions.sha256(convert_to(coalesce(p_pin, '') || v_salt, 'UTF8')), 'hex'),
     p_message,
     p_bouquet,
     p_theme,
     p_spotify,
     p_scheduled,
-    encode(sha256(convert_to(v_manage_token, 'UTF8')), 'hex')
+    encode(extensions.sha256(convert_to(v_manage_token, 'UTF8')), 'hex')
   )
   returning id into v_gift_id;
 
@@ -151,7 +153,7 @@ begin
 
   if not found
      or v_hash is null
-     or encode(sha256(convert_to(coalesce(p_manage_token, ''), 'UTF8')), 'hex') is distinct from v_hash then
+     or encode(extensions.sha256(convert_to(coalesce(p_manage_token, ''), 'UTF8')), 'hex') is distinct from v_hash then
     raise exception 'INVALID_MANAGE_TOKEN';
   end if;
 

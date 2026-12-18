@@ -55,7 +55,8 @@ interface SignedPhotoPayload {
   id: string
   storage_path: string
   order_index: number
-  signed_url: string
+  /** Absent when the object is missing or corrupt: the collage offers a retry. */
+  signed_url?: string
 }
 
 /** Shape of the JSON returned by the sign-gift-media edge function. */

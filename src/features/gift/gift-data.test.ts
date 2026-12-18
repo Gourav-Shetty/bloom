@@ -161,6 +161,31 @@ describe('signGiftMedia', () => {
     expect(result).toEqual({ ok: true, photos: [] })
   })
 
+  it('keeps a photo without a signed URL so the collage can offer a retry', async () => {
+    const invoke = vi.fn().mockResolvedValue({
+      data: {
+        ok: true,
+        photos: [{ id: 'photo-1', storage_path: 'gift-1/photo-1.jpg', order_index: 0 }],
+      },
+      error: null,
+    })
+
+    const result = await signGiftMedia(clientWithInvoke(invoke), 'gift-1', '1234')
+
+    expect(result).toEqual({
+      ok: true,
+      photos: [
+        {
+          id: 'photo-1',
+          gift_id: 'gift-1',
+          storage_path: 'gift-1/photo-1.jpg',
+          order_index: 0,
+          signedUrl: undefined,
+        },
+      ],
+    })
+  })
+
   it('returns WRONG_PIN, logs the error and never throws when invoke rejects', async () => {
     const invoke = vi.fn().mockRejectedValue(new Error('network down'))
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})

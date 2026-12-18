@@ -3,7 +3,10 @@
 // sign-gift-media: short-lived signed URLs for one gift's photos.
 //
 // POST { gift_id, pin }
-//   -> 200 { ok: true, photos: [{ id, storage_path, order_index, signed_url }] }
+//   -> 200 { ok: true, photos: [{ id, storage_path, order_index, signed_url? }] }
+//      A photo without signed_url could not be signed (missing or corrupt
+//      object); the client shows its per-photo retry card instead of failing
+//      the whole gift.
 //   -> 200 { ok: false, code: 'WRONG_PIN' | 'LOCKED', retry_after_seconds? }
 //   -> 400 | 405 | 500 { error }
 //
@@ -18,8 +21,7 @@
 //
 // Deployed with: supabase functions deploy sign-gift-media
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected by the platform.
-// The service role must be able to execute verify_gift_pin (Supabase's default
-// function privileges grant it; check at cutover).
+// 20261217120100_verify_pin.sql grants service_role execute on verify_gift_pin.
 // =============================================================================
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -84,15 +86,26 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (verifyError) return json(500, { error: 'verify_failed' })
     if (verify?.ok !== true) return json(200, verify)
 
-    // 2. Sign every registered photo of this gift.
+    // 2. Sign every registered photo of this gift, one at a time. A missing or
+    //    corrupt object must not take the whole gift down: it comes back
+    //    without signed_url (the collage shows its per-photo retry card), and
+    //    the request only fails when nothing at all could be signed.
     const photos = (verify.photos ?? []) as PhotoRef[]
-    const signed: Array<PhotoRef & { signed_url: string }> = []
+    const signed: Array<PhotoRef & { signed_url?: string }> = []
     for (const photo of photos) {
       const { data, error } = await admin.storage
         .from(BUCKET)
         .createSignedUrl(photo.storage_path, SIGNED_URL_SECONDS)
-      if (error || !data?.signedUrl) return json(500, { error: 'sign_failed' })
+      if (error || !data?.signedUrl) {
+        console.error(`could not sign ${photo.storage_path}:`, error)
+        signed.push(photo)
+        continue
+      }
       signed.push({ ...photo, signed_url: data.signedUrl })
+    }
+
+    if (photos.length > 0 && !signed.some((photo) => photo.signed_url)) {
+      return json(500, { error: 'sign_failed' })
     }
 
     return json(200, { ok: true, photos: signed })

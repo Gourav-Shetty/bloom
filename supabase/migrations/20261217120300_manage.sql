@@ -29,9 +29,11 @@ declare
 begin
   select * into v_gift from public.gifts where id = p_gift_id;
 
+  -- pgcrypto lives in the `extensions` schema on Supabase and search_path is
+  -- empty here, so sha256 is schema-qualified.
   if not found
      or v_gift.manage_token_hash is null
-     or encode(sha256(convert_to(coalesce(p_token, ''), 'UTF8')), 'hex') is distinct from v_gift.manage_token_hash then
+     or encode(extensions.sha256(convert_to(coalesce(p_token, ''), 'UTF8')), 'hex') is distinct from v_gift.manage_token_hash then
     return null;
   end if;
 

@@ -63,8 +63,10 @@ begin
     return jsonb_build_object('ok', false, 'code', 'WRONG_PIN');
   end if;
 
+  -- pgcrypto lives in the `extensions` schema on Supabase and search_path is
+  -- empty here, so sha256 is schema-qualified.
   if p_pin is null
-     or encode(sha256(convert_to(p_pin || v_salt, 'UTF8')), 'hex') is distinct from v_pin_hash then
+     or encode(extensions.sha256(convert_to(p_pin || v_salt, 'UTF8')), 'hex') is distinct from v_pin_hash then
     insert into public.pin_attempts (gift_id, success) values (p_gift_id, false);
 
     -- The attempt that reaches the threshold already reports LOCKED.
@@ -130,7 +132,9 @@ begin
 end;
 $$;
 
--- Only the recipient-facing anon role may call it; it stays unavailable to
--- API roles we revoke from PUBLIC.
+-- The recipient-facing anon role calls it from the lock screen, and the
+-- sign-gift-media edge function calls it as service_role (its own role, not
+-- anon). It stays unavailable to the other API roles we revoke from PUBLIC.
 revoke all on function public.verify_gift_pin(uuid, text) from public;
 grant execute on function public.verify_gift_pin(uuid, text) to anon;
+grant execute on function public.verify_gift_pin(uuid, text) to service_role;

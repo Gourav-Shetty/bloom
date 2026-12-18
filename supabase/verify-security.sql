@@ -5,7 +5,8 @@
 -- IMMEDIATELY after applying supabase/migrations/20261217120000_security.sql,
 -- and again after any later security migration.
 --
--- Read-only: it never writes data. Every block raises
+-- Read-only except section 14, which creates a throwaway gift and rolls it
+-- back. Every block raises
 --   NOTICE  PASS: ...
 -- or
 --   EXCEPTION FAIL: ...   (the statement errors, so a failure is loud)
@@ -284,8 +285,51 @@ begin
   raise notice 'PASS: live gift % intact (% photos) and readable through gift_public', live_gift_id, photo_count;
 end $$;
 
+-- 14. Functional PIN path under production conditions. A throwaway gift is
+--     created through the anon RPC, then verify_gift_pin is called as anon
+--     with a wrong PIN and must answer WRONG_PIN. This catches what static
+--     checks cannot see: sha256() not resolving (pgcrypto lives in
+--     `extensions` on Supabase and the functions run with search_path = '')
+--     or a missing execute grant. It also checks service_role's grant, which
+--     sign-gift-media needs. Everything is rolled back.
+begin;
+
+do $$
+declare
+  v_created jsonb;
+  v_gift_id uuid;
+  v_result jsonb;
+begin
+  if exists (select 1 from pg_roles where rolname = 'service_role')
+     and not has_function_privilege('service_role', 'public.verify_gift_pin(uuid, text)', 'execute') then
+    raise exception 'FAIL: service_role cannot execute verify_gift_pin (sign-gift-media needs it)';
+  end if;
+
+  set local role anon;
+
+  select public.create_gift(
+    'verify', 'verify', 'VV', '1234', 'verify', 'blushing-roses', 'red-valentine', null, null
+  ) into v_created;
+  v_gift_id := (v_created ->> 'gift_id')::uuid;
+
+  select public.verify_gift_pin(v_gift_id, '0000') into v_result;
+
+  reset role;
+
+  if v_result ->> 'code' is distinct from 'WRONG_PIN' then
+    raise exception 'FAIL: wrong PIN returned % instead of WRONG_PIN', v_result;
+  end if;
+  raise notice 'PASS: wrong PIN on a throwaway gift returns WRONG_PIN (sha256 resolves, grants work)';
+exception
+  when others then
+    reset role;
+    raise;
+end $$;
+
+rollback;
+
 -- =============================================================================
--- 14. Expected error: anon cannot insert into pin_attempts.
+-- 15. Expected error: anon cannot insert into pin_attempts.
 --     Run this last, on its own. Expected:
 --       ERROR: new row violates row-level security policy for table "pin_attempts"
 --     (or: permission denied for table pin_attempts)
