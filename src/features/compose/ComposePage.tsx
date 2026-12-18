@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent } from 'react'
 import { ChevronLeft, ChevronRight, Flower2, Sparkles } from 'lucide-react'
-import { BUCKET, generateSalt, generateUUID, sha256, supabase } from '../../lib/supabase'
-import { DEFAULT_SPOTIFY_LINK, DEFAULT_SPOTIFY_TRACK_ID } from './presets'
+import { BUCKET, generateUUID, supabase } from '../../lib/supabase'
+import { DEFAULT_SPOTIFY_LINK } from './presets'
+import { createGift, getTrackId, type CreatedGift } from './create-gift'
 import { validateStep, type ComposeDraft, type ComposePhoto } from './validation'
 import StepNames from './steps/StepNames'
 import StepBouquet from './steps/StepBouquet'
@@ -15,16 +16,15 @@ import StepDone from './steps/StepDone'
 /** Kept verbatim from the pre-split page until the compose UI slice replaces alerts. */
 const STEP_ONE_ALERT = 'Please fill out all fields in Step 1 (Monogram must be 2 characters, PIN must be 4 digits).'
 
-/** Extract the Spotify track ID from a share link, falling back to the default track. */
-function getTrackId(url: string): string {
-  if (!url) return DEFAULT_SPOTIFY_TRACK_ID
-  return url.split('/track/')[1]?.split('?')[0] || DEFAULT_SPOTIFY_TRACK_ID
+/** What the success screen needs after the gift and its photos are stored. */
+interface ComposeResult extends CreatedGift {
+  shareLink: string
 }
 
 export default function ComposePage() {
   const [step, setStep] = useState(1)
   const [loading, setLoading] = useState(false)
-  const [shareLink, setShareLink] = useState('')
+  const [result, setResult] = useState<ComposeResult | null>(null)
 
   // Form States
   const [senderName, setSenderName] = useState('')
@@ -74,7 +74,7 @@ export default function ComposePage() {
   const restart = () => {
     setStep(1)
     setPhotos([])
-    setShareLink('')
+    setResult(null)
     setMessage('')
     setPin('')
     setSenderName('')
@@ -129,62 +129,35 @@ export default function ComposePage() {
     setPhotos(updated)
   }
 
-  // Create Gift Handler
+  // Create Gift Handler: the RPC owns the salt, PIN hash and manage token.
   const handleGenerateGift = async () => {
     setLoading(true)
     try {
-      const salt = generateSalt()
-      const pinHash = await sha256(pin + salt)
+      const { giftId, manageToken } = await createGift(supabase, draft)
 
-      // Insert gift row
-      const { data: giftData, error: giftError } = await supabase.from('gifts').insert({
-        sender_name: senderName,
-        recipient_name: recipientName,
-        monogram: monogram.toUpperCase(),
-        salt: salt,
-        pin_hash: pinHash,
-        message: message,
-        bouquet_style: bouquetStyle,
-        sticker_theme: stickerTheme,
-        spotify_track_id: currentTrackId,
-        scheduled_for: scheduledFor || null,
-      }).select()
-
-      if (giftError) throw giftError
-
-      // Extract new gift ID
-      const insertedGift = giftData as { id?: string } | { id?: string }[] | null
-      const gift = Array.isArray(insertedGift) ? insertedGift[0] : insertedGift
-      const storedGifts = supabase.isMock
-        ? (JSON.parse(localStorage.getItem('bloom_gifts') || '{}') as Record<string, { id?: string }>)
-        : {}
-      const giftId = gift?.id || Object.values(storedGifts)[0]?.id
-
-      if (!giftId) {
-        throw new Error('Failed to retrieve generated Gift ID')
-      }
-
-      // Upload photos to Storage
+      // Upload photos to Storage, then register each one through its RPC.
       for (const p of photos) {
         const fileExt = p.file.name.split('.').pop()
         const path = `${giftId}/${generateUUID()}.${fileExt}`
 
-        // Upload to bucket
         const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, p.file)
         if (uploadError) throw uploadError
 
-        // Write row to photos table
-        const { error: photoDbError } = await supabase.from('photos').insert({
-          gift_id: giftId,
-          storage_path: path,
-          order_index: p.orderIndex,
+        const { error: photoDbError } = await supabase.rpc('add_gift_photo', {
+          p_gift_id: giftId,
+          p_manage_token: manageToken,
+          p_path: path,
+          p_order: p.orderIndex,
         })
         if (photoDbError) throw photoDbError
       }
 
-      // Success
-      const origin = window.location.origin
-      setShareLink(`${origin}/g/${giftId}`)
+      // Success: the manage token stays in state for the success screen.
+      setResult({
+        giftId,
+        manageToken,
+        shareLink: `${window.location.origin}/g/${giftId}`,
+      })
       setStep(7) // Completed Step
     } catch (err) {
       console.error(err)
@@ -336,7 +309,7 @@ export default function ComposePage() {
         )}
 
         {step === 7 && (
-          <StepDone shareLink={shareLink} recipientName={recipientName} onRestart={restart} />
+          <StepDone shareLink={result?.shareLink ?? ''} recipientName={recipientName} onRestart={restart} />
         )}
 
         {step <= 6 && (

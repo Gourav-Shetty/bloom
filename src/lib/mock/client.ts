@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { sha256 as jsSha256 } from 'js-sha256'
 import type { BloomClient } from '../types'
 
 /**
@@ -19,7 +20,9 @@ type MockInsertResult = Promise<{ data: MockRow | MockRow[]; error: null }> & {
   select: () => MockInsertResult
 }
 
-type MockClientShape = Pick<SupabaseClient, 'from' | 'storage'> & { isMock: true }
+type MockClientShape = Pick<SupabaseClient, 'from' | 'storage' | 'rpc'> & { isMock: true }
+
+type MockRpcResult = { data: unknown; error: { message: string } | null }
 
 // Fallback ID generator (non-secure, no browser crypto API needed)
 export function generateUUID(): string {
@@ -30,8 +33,8 @@ export function generateUUID(): string {
   })
 }
 
-// Fallback Salt generator
-export function generateSalt(): string {
+// Fallback Salt generator (dev mock only; the real backend salts in SQL)
+function generateSalt(): string {
   return Math.random().toString(36).substring(2) + Math.random().toString(36).substring(2)
 }
 
@@ -51,6 +54,19 @@ function ensureMockDbLoaded(): MockDb {
 const saveMockDb = (): void => {
   localStorage.setItem('bloom_gifts', JSON.stringify(mockDb.gifts))
   localStorage.setItem('bloom_photos', JSON.stringify(mockDb.photos))
+}
+
+// Mirrors a row to the Vite middleware so other tabs/devices see it too.
+async function persistRow(type: 'gift' | 'photo', row: MockRow): Promise<void> {
+  try {
+    await fetch('/api/mock-db', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, data: row }),
+    })
+  } catch (e) {
+    console.warn(`Failed to POST ${type} to server DB:`, e)
+  }
 }
 
 // Mock Storage Map for in-memory caching
@@ -223,26 +239,10 @@ class MockTable {
 
         if (this.table === 'gifts') {
           mockDb.gifts[id] = newRow
-          try {
-            await fetch('/api/mock-db', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ type: 'gift', data: newRow }),
-            })
-          } catch (e) {
-            console.warn('Failed to POST gift to server DB:', e)
-          }
+          await persistRow('gift', newRow)
         } else if (this.table === 'photos') {
           mockDb.photos.push(newRow)
-          try {
-            await fetch('/api/mock-db', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ type: 'photo', data: newRow }),
-            })
-          } catch (e) {
-            console.warn('Failed to POST photo to server DB:', e)
-          }
+          await persistRow('photo', newRow)
         }
 
         inserted.push(newRow)
@@ -341,9 +341,114 @@ const mockStorageClient = {
   }),
 }
 
+/**
+ * Dev-only stand-in for the RPCs the app calls. It mirrors the production
+ * functions' payload shapes so /preview and the wizard stay usable offline:
+ *   create_gift, add_gift_photo, record_gift_metric, verify_gift_pin.
+ * No lockout and no rate limit in dev.
+ */
+async function mockRpc(fn: string, args: MockRow = {}): Promise<MockRpcResult> {
+  ensureMockDbLoaded()
+  const giftId = String(args.p_gift_id ?? '')
+
+  switch (fn) {
+    case 'create_gift': {
+      const id = generateUUID()
+      const salt = generateSalt()
+      const manageToken = generateUUID().replace(/-/g, '') + generateUUID().replace(/-/g, '')
+      const gift: MockRow = {
+        id,
+        created_at: new Date().toISOString(),
+        sender_name: args.p_sender,
+        recipient_name: args.p_recipient,
+        monogram: String(args.p_monogram ?? '').toUpperCase().slice(0, 2),
+        salt,
+        pin_hash: jsSha256(String(args.p_pin ?? '') + salt),
+        message: args.p_message,
+        bouquet_style: args.p_bouquet,
+        sticker_theme: args.p_theme,
+        spotify_track_id: args.p_spotify,
+        scheduled_for: args.p_scheduled ?? null,
+        manage_token_hash: jsSha256(manageToken),
+        opened_at: null,
+        replay_count: 0,
+        music_played_at: null,
+        reveal_completed_at: null,
+        photos_scratched_count: 0,
+      }
+      mockDb.gifts[id] = gift
+      saveMockDb()
+      await persistRow('gift', gift)
+      return { data: { gift_id: id, manage_token: manageToken }, error: null }
+    }
+
+    case 'add_gift_photo': {
+      const gift = mockDb.gifts[giftId]
+      if (!gift || gift.manage_token_hash !== jsSha256(String(args.p_manage_token ?? ''))) {
+        return { data: null, error: { message: 'INVALID_MANAGE_TOKEN' } }
+      }
+      const photo: MockRow = {
+        id: generateUUID(),
+        gift_id: giftId,
+        storage_path: args.p_path,
+        order_index: args.p_order,
+      }
+      mockDb.photos.push(photo)
+      saveMockDb()
+      await persistRow('photo', photo)
+      return { data: null, error: null }
+    }
+
+    case 'record_gift_metric': {
+      const gift = mockDb.gifts[giftId]
+      if (gift) {
+        const now = new Date().toISOString()
+        switch (args.p_metric) {
+          case 'music': gift.music_played_at = gift.music_played_at ?? now; break
+          case 'reveal': gift.reveal_completed_at = gift.reveal_completed_at ?? now; break
+          case 'replay': gift.replay_count = Number(gift.replay_count ?? 0) + 1; break
+          case 'scratch': gift.photos_scratched_count = Number(gift.photos_scratched_count ?? 0) + 1; break
+          default: return { data: null, error: { message: 'INVALID_METRIC' } }
+        }
+        saveMockDb()
+        await persistRow('gift', gift)
+      }
+      return { data: null, error: null }
+    }
+
+    case 'verify_gift_pin': {
+      const gift = mockDb.gifts[giftId]
+      if (!gift) return { data: { ok: false, code: 'WRONG_PIN' }, error: null }
+
+      const pin = String(args.p_pin ?? '')
+      // Demo rows accept any 4-digit PIN; real rows verify sha256(pin + salt).
+      const valid = gift.pin_hash === 'demohash'
+        ? /^\d{4}$/.test(pin)
+        : gift.pin_hash === jsSha256(pin + String(gift.salt))
+
+      if (!valid) return { data: { ok: false, code: 'WRONG_PIN' }, error: null }
+
+      if (!gift.opened_at) {
+        gift.opened_at = new Date().toISOString()
+        saveMockDb()
+        await persistRow('gift', gift)
+      }
+      const photos = mockDb.photos
+        .filter(photo => photo.gift_id === giftId)
+        .sort((a, b) => Number(a.order_index) - Number(b.order_index))
+        .map(photo => ({ id: photo.id, storage_path: photo.storage_path, order_index: photo.order_index }))
+      return { data: { ok: true, gift, photos }, error: null }
+    }
+
+    default:
+      return { data: null, error: { message: `Unknown RPC: ${fn}` } }
+  }
+}
+
 const mockClientShape = {
   from: (table: string) => new MockTable(table),
   storage: mockStorageClient,
+  rpc: mockRpc,
   isMock: true,
 } as unknown as MockClientShape
 

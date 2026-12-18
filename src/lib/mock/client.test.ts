@@ -73,3 +73,88 @@ describe('mock client server sync', () => {
     expect(data).toContainEqual(expect.objectContaining({ id: 'server', storage_path: 'server.jpg' }))
   })
 })
+
+describe('mock rpc backend', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('creates a gift that opens with its PIN and accepts photos with the manage token', async () => {
+    const mockClient = await loadClient({ gifts: {}, photos: [] })
+
+    const { data: created, error } = await mockClient.rpc('create_gift', {
+      p_sender: 'Romeo',
+      p_recipient: 'Juliet',
+      p_monogram: 'rj',
+      p_pin: '1234',
+      p_message: 'hi',
+      p_bouquet: 'blushing-roses',
+      p_theme: 'red-valentine',
+      p_spotify: 'track-1',
+      p_scheduled: null,
+    })
+    expect(error).toBeNull()
+    const gift = created as unknown as { gift_id: string; manage_token: string }
+    expect(gift.gift_id).toBeTruthy()
+    expect(gift.manage_token).toMatch(/^[0-9a-f]{64}$/)
+
+    const { data: opened } = await mockClient.rpc('verify_gift_pin', { p_gift_id: gift.gift_id, p_pin: '1234' })
+    expect(opened).toMatchObject({ ok: true, gift: { monogram: 'RJ' } })
+
+    const { data: wrong } = await mockClient.rpc('verify_gift_pin', { p_gift_id: gift.gift_id, p_pin: '9999' })
+    expect(wrong).toEqual({ ok: false, code: 'WRONG_PIN' })
+
+    const { error: photoError } = await mockClient.rpc('add_gift_photo', {
+      p_gift_id: gift.gift_id,
+      p_manage_token: gift.manage_token,
+      p_path: `${gift.gift_id}/a.jpg`,
+      p_order: 0,
+    })
+    expect(photoError).toBeNull()
+
+    const { error: badTokenError } = await mockClient.rpc('add_gift_photo', {
+      p_gift_id: gift.gift_id,
+      p_manage_token: 'not-the-token',
+      p_path: 'x.jpg',
+      p_order: 1,
+    })
+    expect(badTokenError).toMatchObject({ message: 'INVALID_MANAGE_TOKEN' })
+  })
+
+  it('records metrics on the stored gift', async () => {
+    const mockClient = await loadClient({ gifts: {}, photos: [] })
+    const { data: created } = await mockClient.rpc('create_gift', {
+      p_sender: 'A', p_recipient: 'B', p_monogram: 'AB', p_pin: '1234', p_message: 'm',
+      p_bouquet: 'b', p_theme: 't', p_spotify: null, p_scheduled: null,
+    })
+    const { gift_id: giftId } = created as unknown as { gift_id: string }
+
+    await mockClient.rpc('record_gift_metric', { p_gift_id: giftId, p_metric: 'scratch' })
+    await mockClient.rpc('record_gift_metric', { p_gift_id: giftId, p_metric: 'scratch' })
+    await mockClient.rpc('record_gift_metric', { p_gift_id: giftId, p_metric: 'replay' })
+    await mockClient.rpc('record_gift_metric', { p_gift_id: giftId, p_metric: 'music' })
+    await mockClient.rpc('record_gift_metric', { p_gift_id: giftId, p_metric: 'reveal' })
+    const { error } = await mockClient.rpc('record_gift_metric', { p_gift_id: giftId, p_metric: 'bogus' })
+    expect(error).toMatchObject({ message: 'INVALID_METRIC' })
+
+    const stored = (JSON.parse(localStorage.getItem('bloom_gifts') || '{}') as Record<string, Record<string, unknown>>)[giftId]
+    expect(stored).toMatchObject({ photos_scratched_count: 2, replay_count: 1 })
+    expect(stored.music_played_at).toBeTruthy()
+    expect(stored.reveal_completed_at).toBeTruthy()
+  })
+
+  it('accepts any 4-digit PIN for demo rows', async () => {
+    localStorage.setItem('bloom_gifts', JSON.stringify({
+      demo: { id: 'demo', pin_hash: 'demohash', salt: 'demosalt' },
+    }))
+    const mockClient = await loadClient({ gifts: {}, photos: [] })
+
+    const { data } = await mockClient.rpc('verify_gift_pin', { p_gift_id: 'demo', p_pin: '0000' })
+
+    expect(data).toMatchObject({ ok: true })
+  })
+})

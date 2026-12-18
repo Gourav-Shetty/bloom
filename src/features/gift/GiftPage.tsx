@@ -6,6 +6,7 @@ import { BUCKET, generateUUID, supabase } from '../../lib/supabase'
 import type { GiftPhoto, GiftPrivate, GiftPublic } from '../../lib/supabase'
 import { giftReducer, initialGiftState, type GiftEvent } from './gift-machine'
 import { verifyGiftPin } from './gift-data'
+import { recordMetric } from './metrics'
 import TouchSparkles from './components/TouchSparkles'
 import PinPad from './components/PinPad'
 import LoadingStage from './components/stages/LoadingStage'
@@ -261,39 +262,29 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
 
     const giftId = giftPrivate?.id || id
     const scratchCount = nextSet.size
+    const revealComplete = scratchCount === photos.length && photos.length > 0
 
-    try {
-      const updates: { photos_scratched_count: number; reveal_completed_at?: string } = {
-        photos_scratched_count: scratchCount,
-      }
-      if (scratchCount === photos.length && photos.length > 0) {
-        updates.reveal_completed_at = new Date().toISOString()
-      }
-
-      await supabase
-        .from('gifts')
-        .update(updates)
-        .eq('id', giftId)
-
-      setGiftPrivate(prev => (prev ? { ...prev, ...updates } : prev))
-    } catch (e) {
-      console.warn('Failed to update scratch metrics:', e)
+    // Fire-and-forget metrics; failure never interrupts the reveal.
+    if (giftId) {
+      await recordMetric(supabase, giftId, 'scratch')
+      if (revealComplete) await recordMetric(supabase, giftId, 'reveal')
     }
+
+    // Optimistic local mirror so the UI reflects the reveal immediately.
+    setGiftPrivate(prev => (prev
+      ? {
+          ...prev,
+          photos_scratched_count: scratchCount,
+          ...(revealComplete ? { reveal_completed_at: new Date().toISOString() } : {}),
+        }
+      : prev))
   }
 
   const handleAudioPlay = async () => {
     if (giftPrivate && !giftPrivate.music_played_at) {
       const now = new Date().toISOString()
-      const giftId = giftPrivate.id
-      try {
-        await supabase
-          .from('gifts')
-          .update({ music_played_at: now })
-          .eq('id', giftId)
-        setGiftPrivate(prev => (prev ? { ...prev, music_played_at: now } : prev))
-      } catch (e) {
-        console.warn('Failed to record music play metric:', e)
-      }
+      await recordMetric(supabase, giftPrivate.id, 'music')
+      setGiftPrivate(prev => (prev ? { ...prev, music_played_at: now } : prev))
     }
   }
 
@@ -302,19 +293,11 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
     dispatch({ type: 'JUMP', stage: 'loading' })
     setBypassPin(false)
 
-    // Increment replay count in DB
+    // Record the replay metric
     const giftId = giftPublic?.id || id
-    try {
-      const nextReplayCount = (giftPrivate?.replay_count || 0) + 1
-      await supabase
-        .from('gifts')
-        .update({ replay_count: nextReplayCount })
-        .eq('id', giftId)
-      if (giftPrivate) {
-        setGiftPrivate(prev => (prev ? { ...prev, replay_count: nextReplayCount } : prev))
-      }
-    } catch (e) {
-      console.warn('Failed to increment replay count:', e)
+    if (giftId) await recordMetric(supabase, giftId, 'replay')
+    if (giftPrivate) {
+      setGiftPrivate(prev => (prev ? { ...prev, replay_count: (prev.replay_count || 0) + 1 } : prev))
     }
 
     setTimeout(() => {

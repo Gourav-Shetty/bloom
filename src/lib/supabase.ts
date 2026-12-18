@@ -1,10 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
-import { sha256 as jsSha256 } from 'js-sha256'
 import { mockClient } from './mock/client'
 import type { BackendMode, BloomClient } from './types'
 
 export type { BackendMode, BloomClient, GiftPhoto, GiftPrivate, GiftPublic } from './types'
-export { generateSalt, generateUUID } from './mock/client'
+export { generateUUID } from './mock/client'
 
 export const BUCKET = 'photos'
 
@@ -49,8 +48,3 @@ function createBackendClient(): BloomClient {
 }
 
 export const supabase: BloomClient = createBackendClient()
-
-// SHA-256 for PIN security, using the js-sha256 library (kept until Task 8 replaces PIN auth).
-export async function sha256(message: string): Promise<string> {
-  return jsSha256(message)
-}

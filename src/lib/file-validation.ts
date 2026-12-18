@@ -1,0 +1,39 @@
+/** Limits shared by the compose uploader and (later) the storage bucket. */
+export const MAX_PHOTOS = 6
+export const MAX_PHOTO_BYTES = 8 * 1024 * 1024
+export const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'] as const
+
+/**
+ * A note, not a rejection: HEIC photos are accepted but may be converted
+ * before display. Every other message `validatePhotoFiles` returns blocks
+ * the upload - callers can compare against this constant to tell them apart.
+ */
+export const HEIC_NOTE = 'HEIC photos are accepted, but may be converted to JPEG for display.'
+
+/**
+ * Checks a batch of photo files about to be queued on the compose wizard.
+ * Returns one human-readable message per problem, and an empty array when
+ * everything is acceptable.
+ */
+export function validatePhotoFiles(existing: number, files: File[]): string[] {
+  const messages: string[] = []
+
+  if (existing + files.length > MAX_PHOTOS) {
+    messages.push(`You can upload a maximum of ${MAX_PHOTOS} photos (${existing} already added).`)
+  }
+
+  for (const file of files) {
+    if (file.size > MAX_PHOTO_BYTES) {
+      messages.push(`"${file.name}" is too large: photos must be 8MB or smaller.`)
+    }
+
+    const type = file.type.toLowerCase()
+    if (!(ALLOWED_PHOTO_TYPES as readonly string[]).includes(type)) {
+      messages.push(`"${file.name}" is not a supported image: use JPEG, PNG, WebP or HEIC.`)
+    } else if (type === 'image/heic') {
+      messages.push(HEIC_NOTE)
+    }
+  }
+
+  return messages
+}
