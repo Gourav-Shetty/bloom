@@ -127,6 +127,48 @@ describe('VinylPlayer', () => {
     fireEvent.play(container.querySelector('audio') as HTMLAudioElement)
 
     expect(onPlay).toHaveBeenCalledTimes(1)
+    // The element is the source of truth: a play event reconciles the card.
+    expect(screen.getByRole('button', { name: /pause the soundtrack/i })).toBeInTheDocument()
+  })
+
+  it('aborts the metadata fetch when it unmounts', () => {
+    const signals: AbortSignal[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.signal) signals.push(init.signal)
+        return new Promise(() => {})
+      }),
+    )
+    const { unmount } = renderPlayer()
+
+    unmount()
+
+    expect(signals.length).toBeGreaterThan(0)
+    expect(signals.every((signal) => signal.aborted)).toBe(true)
+  })
+
+  it('falls back to the embed when metadata never arrives', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('Aborted', 'AbortError')),
+          )
+        }),
+      ),
+    )
+    const { container } = renderPlayer()
+
+    await act(async () => {
+      vi.advanceTimersByTime(8000)
+    })
+
+    expect(container.querySelector('iframe')).not.toBeNull()
+    vi.useRealTimers()
   })
 
   it('exposes a pause handle so the collage can stop the music on replay', async () => {

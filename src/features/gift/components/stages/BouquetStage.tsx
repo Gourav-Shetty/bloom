@@ -58,7 +58,7 @@ export default function BouquetStage({ bouquetStyle, onNext }: BouquetStageProps
               picked just for you
             </h2>
             {bouquetStyle && (
-              <p className="mt-1 font-sans text-caption font-semibold uppercase tracking-[0.2em] text-sage-light">
+              <p className="mt-1 font-sans text-caption font-semibold uppercase tracking-[0.2em] text-cream-light">
                 {humanizeStyle(bouquetStyle)}
               </p>
             )}

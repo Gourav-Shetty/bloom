@@ -217,6 +217,28 @@ describe('CollageStage', () => {
     expect(screen.getByRole('button', { name: /try again loading photo 1/i })).toBeInTheDocument()
   })
 
+  it('treats a rejected retry as a failed one, and announces it', async () => {
+    const user = userEvent.setup()
+    const onRetryPhoto = vi.fn().mockRejectedValue(new Error('signing expired'))
+    renderCollage({ onRetryPhoto })
+
+    fireEvent.error(screen.getByAltText('Memory photo 1'))
+    await user.click(screen.getByRole('button', { name: /try again loading photo 1/i }))
+
+    const message = await screen.findByText(/still couldn't load this photo/i)
+    expect(message).toHaveAttribute('role', 'status')
+    expect(screen.getByRole('button', { name: /try again loading photo 1/i })).toBeInTheDocument()
+  })
+
+  it('offers no retry when the page cannot re-sign media (preview mode)', () => {
+    renderCollage()
+
+    fireEvent.error(screen.getByAltText('Memory photo 1'))
+
+    expect(screen.queryByRole('button', { name: /try again loading photo/i })).not.toBeInTheDocument()
+    expect(screen.getByText(/ask the sender for a fresh link/i)).toBeInTheDocument()
+  })
+
   it('pauses the soundtrack before replaying the gift', async () => {
     const user = userEvent.setup()
     const { onReplay } = renderCollage({ giftPrivate: { ...GIFT, spotify_track_id: 'track-1' } })

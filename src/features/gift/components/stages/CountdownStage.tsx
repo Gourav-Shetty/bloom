@@ -53,7 +53,7 @@ export default function CountdownStage({ scheduledFor, onUnlock }: CountdownStag
   return (
     <Card className="stage-fade-target w-full max-w-md space-y-8 p-8 text-center">
       <header className="space-y-2">
-        <div className="mx-auto flex h-16 w-16 animate-pulse items-center justify-center rounded-full bg-crimson/10 text-crimson">
+        <div className="mx-auto flex h-16 w-16 motion-safe:animate-pulse items-center justify-center rounded-full bg-crimson/10 text-crimson">
           <Clock className="h-8 w-8" aria-hidden="true" />
         </div>
         <h2 className="font-serif text-h2 font-bold text-crimson">A secret is waiting for you…</h2>

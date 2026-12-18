@@ -65,10 +65,14 @@ html, body, #root {
   min-height: 100vh;
 }
 
-.gift-canvas {
-  min-height: 100vh;
-  width: 100%;
-  background: #6B0F1A !important;
+/* Default canvas behind the collage. Layered under the utilities so the
+   selected sticker theme's own background class actually shows. */
+@layer components {
+  .gift-canvas {
+    min-height: 100vh;
+    width: 100%;
+    background-color: #6B0F1A;
+  }
 }
 
 @layer base {

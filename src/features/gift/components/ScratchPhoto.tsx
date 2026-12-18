@@ -24,9 +24,9 @@ export default function ScratchPhoto({
   onImageError,
 }: ScratchPhotoProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
   // Refs, not state: a fast move can arrive before React re-renders.
   const scratchingRef = useRef(false)
+  const activePointerRef = useRef<number | null>(null)
   const revealedRef = useRef(false)
   const [isRevealed, setIsRevealed] = useState(false) // hides the canvas completely
   const [isFading, setIsFading] = useState(false) // fades the canvas out
@@ -38,43 +38,67 @@ export default function ScratchPhoto({
     if (isRevealed) return
 
     const canvas = canvasRef.current
-    const container = containerRef.current
-    if (!canvas || !container) return
+    // Size from the square photo surface itself, never the padded card
+    // wrapper: the pointer coordinates are relative to the canvas's box, so a
+    // wider bitmap shifts the scratch trail away from the finger.
+    const surface = canvas?.parentElement
+    if (!canvas || !surface) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const width = container.clientWidth || 280
-    const height = container.clientHeight || 280
-    canvas.width = width
-    canvas.height = height
+    const paintCover = (width: number, height: number) => {
+      // Gradient cover
+      const grad = ctx.createLinearGradient(0, 0, width, height)
+      grad.addColorStop(0, '#F6E4E6')
+      grad.addColorStop(0.5, '#F4D3D6')
+      grad.addColorStop(1, '#E1B8BC')
+      ctx.fillStyle = grad
+      ctx.fillRect(0, 0, width, height)
 
-    // Gradient cover
-    const grad = ctx.createLinearGradient(0, 0, width, height)
-    grad.addColorStop(0, '#F6E4E6')
-    grad.addColorStop(0.5, '#F4D3D6')
-    grad.addColorStop(1, '#E1B8BC')
-    ctx.fillStyle = grad
-    ctx.fillRect(0, 0, width, height)
+      // Texture noise
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.15)'
+      for (let i = 0; i < 5000; i++) {
+        const x = Math.random() * width
+        const y = Math.random() * height
+        ctx.fillRect(x, y, 1, 1)
+      }
 
-    // Texture noise
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.15)'
-    for (let i = 0; i < 5000; i++) {
-      const x = Math.random() * width
-      const y = Math.random() * height
-      ctx.fillRect(x, y, 1, 1)
+      // Border highlight
+      ctx.strokeStyle = 'rgba(201, 158, 102, 0.35)'
+      ctx.lineWidth = 4
+      ctx.strokeRect(0, 0, width, height)
+
+      // Prompt label
+      ctx.fillStyle = '#6E1B24'
+      ctx.font = 'bold 16px Outfit, sans-serif'
+      ctx.textBaseline = 'middle'
+      ctx.textAlign = 'center'
+      ctx.fillText('scratch me ✦', width / 2, height / 2)
     }
 
-    // Border highlight
-    ctx.strokeStyle = 'rgba(201, 158, 102, 0.35)'
-    ctx.lineWidth = 4
-    ctx.strokeRect(0, 0, width, height)
+    // The bitmap must match the surface's CSS pixels or the trail drifts.
+    const sizeCanvas = () => {
+      const width = surface.clientWidth
+      const height = surface.clientHeight
+      if (!width || !height) return
+      if (canvas.width === width && canvas.height === height) return
+      canvas.width = width
+      canvas.height = height
+      // Resizing clears the bitmap; repaint the cover at the new size.
+      paintCover(width, height)
+    }
 
-    // Prompt label
-    ctx.fillStyle = '#6E1B24'
-    ctx.font = 'bold 16px Outfit, sans-serif'
-    ctx.textBaseline = 'middle'
-    ctx.textAlign = 'center'
-    ctx.fillText('scratch me ✦', width / 2, height / 2)
+    sizeCanvas()
+
+    // A rotation or a window resize changes the surface size: re-size and
+    // repaint so scratching keeps working at the new geometry.
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', sizeCanvas)
+      return () => window.removeEventListener('resize', sizeCanvas)
+    }
+    const observer = new ResizeObserver(sizeCanvas)
+    observer.observe(surface)
+    return () => observer.disconnect()
   }, [isRevealed])
 
   const getCoordinates = (event: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -128,6 +152,9 @@ export default function ScratchPhoto({
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     if (isFading || isRevealed || revealedRef.current) return
+    // One pointer scratches at a time: a second finger must not draw.
+    if (activePointerRef.current !== null) return
+    activePointerRef.current = event.pointerId
     scratchingRef.current = true
     // Keep receiving moves when the finger or cursor slips off the canvas.
     event.currentTarget.setPointerCapture?.(event.pointerId)
@@ -140,6 +167,8 @@ export default function ScratchPhoto({
   }
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    // Moves from any other pointer are not part of this scratch gesture.
+    if (activePointerRef.current !== event.pointerId) return
     if (!scratchingRef.current || revealedRef.current) return
     const coords = getCoordinates(event)
     if (!coords) return
@@ -147,6 +176,8 @@ export default function ScratchPhoto({
   }
 
   const handlePointerEnd = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (activePointerRef.current !== event.pointerId) return
+    activePointerRef.current = null
     if (!scratchingRef.current) return
     scratchingRef.current = false
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
@@ -169,7 +200,6 @@ export default function ScratchPhoto({
 
   return (
     <div
-      ref={containerRef}
       style={{ transform: `rotate(${rotation}deg)` }}
       className={`relative w-[240px] shrink-0 select-none border border-stone-200/50 bg-white p-3 pb-10 shadow-2xl transition-all duration-700 ease-out ${
         isRevealed ? 'scale-[1.02] shadow-2xl' : 'hover:scale-[1.01]'
@@ -229,8 +259,8 @@ export default function ScratchPhoto({
         Reveal photo
       </button>
 
-      {isFading && (
-        <div className="absolute right-5 top-5 flex animate-pulse items-center gap-1 rounded-full bg-sage/90 px-2 py-1 font-sans text-[10px] text-white shadow-md">
+      {isFading && !isRevealed && (
+        <div className="absolute right-5 top-5 flex motion-safe:animate-pulse items-center gap-1 rounded-full bg-sage-dark/95 px-2 py-1 font-sans text-[10px] text-white shadow-md">
           <Sparkles aria-hidden="true" className="h-3 w-3" /> Revealed
         </div>
       )}

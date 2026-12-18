@@ -108,6 +108,57 @@ describe('ScratchPhoto', () => {
     expect(onReveal).not.toHaveBeenCalled()
   })
 
+  it('ignores a second pointer while the first scratch is active', () => {
+    stubCanvasContext({ alpha: 0 })
+    const { container, onReveal } = renderPhoto()
+    const canvas = canvasOf(container)
+
+    fireEvent.pointerDown(canvas, { clientX: 10, clientY: 10, pointerId: 1 })
+    fireEvent.pointerDown(canvas, { clientX: 20, clientY: 20, pointerId: 2 })
+    fireEvent.pointerMove(canvas, { clientX: 40, clientY: 40, pointerId: 2 })
+    fireEvent.pointerUp(canvas, { clientX: 40, clientY: 40, pointerId: 2 })
+
+    expect(onReveal).not.toHaveBeenCalled()
+
+    // The original pointer still owns the gesture.
+    fireEvent.pointerMove(canvas, { clientX: 50, clientY: 50, pointerId: 1 })
+    fireEvent.pointerUp(canvas, { clientX: 50, clientY: 50, pointerId: 1 })
+
+    expect(onReveal).toHaveBeenCalledTimes(1)
+  })
+
+  it('sizes the scratch bitmap from the square photo surface, not the card', () => {
+    stubCanvasContext()
+    const { container } = renderPhoto()
+    const canvas = canvasOf(container)
+    const surface = canvas.parentElement as HTMLElement
+    const card = surface.parentElement as HTMLElement
+
+    // jsdom has no layout; hand the two boxes the sizes a phone would give
+    // them (card 240px with padding, photo surface 216px square).
+    Object.defineProperty(card, 'clientWidth', { configurable: true, value: 240 })
+    Object.defineProperty(card, 'clientHeight', { configurable: true, value: 280 })
+    Object.defineProperty(surface, 'clientWidth', { configurable: true, value: 216 })
+    Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 216 })
+    fireEvent(window, new Event('resize'))
+
+    expect(canvas.width).toBe(216)
+    expect(canvas.height).toBe(216)
+  })
+
+  it('clears the revealed pill once the fade finishes', () => {
+    stubCanvasContext({ alpha: 0 })
+    const { container } = renderPhoto()
+    const canvas = canvasOf(container)
+
+    scratch(canvas)
+    expect(screen.getByText(/revealed/i)).toBeInTheDocument()
+
+    fireEvent.transitionEnd(canvas)
+
+    expect(screen.queryByText(/revealed/i)).not.toBeInTheDocument()
+  })
+
   it('reveals from the keyboard fallback button', async () => {
     stubCanvasContext()
     const user = userEvent.setup()

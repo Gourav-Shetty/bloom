@@ -128,8 +128,10 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
 
   useEffect(() => {
     // Reduced motion: no entrance tween, and any half-faded stage is reset.
+    // Only the faded properties are cleared - `all` would also wipe the
+    // stage's own inline styles (the bouquet/envelope backdrop colors).
     if (reducedMotion) {
-      gsap.set('.stage-fade-target', { clearProps: 'all' })
+      gsap.set('.stage-fade-target', { clearProps: 'opacity,transform' })
       return
     }
     gsap.fromTo('.stage-fade-target',
@@ -187,6 +189,7 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
 
   const loadBypassContent = async () => {
     const giftId = giftPublic?.id || id
+    if (!giftId) return
     try {
       const { data } = await supabase
         .from('gifts')
@@ -221,12 +224,13 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
     }
   }
 
-  // Auto bypass PIN lock in preview mode if bypass is clicked
-  useEffect(() => {
-    if (bypassPin && giftPublic) {
-      loadBypassContent()
-    }
-  }, [bypassPin, giftPublic])
+  // Preview-only shortcut: load the private collage content directly. The
+  // click is the trigger on purpose - an effect reacting to bypassPin would
+  // cascade renders and only fire after the gift data happened to arrive.
+  const handleBypassPin = () => {
+    setBypassPin(true)
+    void loadBypassContent()
+  }
 
   const handlePhotoScratch = async (photoIndex: number) => {
     if (scratchedPhotos.has(photoIndex)) return
@@ -307,13 +311,13 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
           <div className="flex items-center gap-3">
             <button
               onClick={() => { setBypassPin(false); transitionTo({ type: 'JUMP', stage: 'lock' }) }}
-              className={`px-3 py-1 rounded-sm transition-colors ${!bypassPin && stage !== 'collage' ? 'bg-crimson border border-tan-light text-white font-bold' : 'bg-transparent text-stone-300 hover:text-white'}`}
+              className={`inline-flex min-h-11 items-center px-3 rounded-sm transition-colors ${!bypassPin && stage !== 'collage' ? 'bg-crimson border border-tan-light text-white font-bold' : 'bg-transparent text-stone-300 hover:text-white'}`}
             >
               Lock Pad (Full Flow)
             </button>
             <button
-              onClick={() => setBypassPin(true)}
-              className={`px-3 py-1 rounded-sm transition-colors ${bypassPin || stage === 'collage' ? 'bg-crimson border border-tan-light text-white font-bold' : 'bg-transparent text-stone-300 hover:text-white'}`}
+              onClick={handleBypassPin}
+              className={`inline-flex min-h-11 items-center px-3 rounded-sm transition-colors ${bypassPin || stage === 'collage' ? 'bg-crimson border border-tan-light text-white font-bold' : 'bg-transparent text-stone-300 hover:text-white'}`}
             >
               Bypass PIN (Jump to collage)
             </button>
@@ -368,7 +372,7 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
             onPhotoScratch={handlePhotoScratch}
             onReplay={handleReplay}
             onAudioPlay={handleAudioPlay}
-            onRetryPhoto={handleRetryPhoto}
+            onRetryPhoto={preview ? undefined : handleRetryPhoto}
           />
         )}
 

@@ -53,11 +53,17 @@ export default function VinylPlayer({ trackId, onPlay, ref }: VinylPlayerProps) 
   // iframe to the vinyl.
   useEffect(() => {
     if (!trackId) return
+    const controller = new AbortController()
+    // A hanging network must not leave the card a forever spinner: after the
+    // timeout the fetch aborts and the Spotify embed takes over.
+    const timeout = setTimeout(() => controller.abort(), 8000)
     let cancelled = false
 
     async function loadTrackDetails() {
       try {
-        const response = await fetch(`https://open.spotify.com/oembed?url=https://open.spotify.com/track/${trackId}`)
+        const response = await fetch(`https://open.spotify.com/oembed?url=https://open.spotify.com/track/${trackId}`, {
+          signal: controller.signal,
+        })
         if (!response.ok) throw new Error('Spotify oEmbed failed')
         const data = (await response.json()) as SpotifyOEmbed
         if (cancelled) return
@@ -66,6 +72,7 @@ export default function VinylPlayer({ trackId, onPlay, ref }: VinylPlayerProps) 
         // Search iTunes for the 30s preview URL and artist.
         const itunesRes = await fetch(
           `https://itunes.apple.com/search?term=${encodeURIComponent(title)}&media=music&limit=1`,
+          { signal: controller.signal },
         )
         if (!itunesRes.ok) throw new Error('iTunes Search failed')
         const itunesData = (await itunesRes.json()) as { results?: ITunesResult[] }
@@ -84,15 +91,21 @@ export default function VinylPlayer({ trackId, onPlay, ref }: VinylPlayerProps) 
           setState('unavailable')
         }
       } catch (error) {
+        // Unmount aborts the fetch too; that is not a failure to report.
+        if (cancelled) return
         console.error('Failed to load track metadata for the vinyl player:', error)
         // Keep the gift musical even offline: the Spotify embed is the fallback.
-        if (!cancelled) setState('unavailable')
+        setState('unavailable')
+      } finally {
+        clearTimeout(timeout)
       }
     }
 
     void loadTrackDetails()
     return () => {
       cancelled = true
+      clearTimeout(timeout)
+      controller.abort()
     }
   }, [trackId])
 
@@ -175,8 +188,8 @@ export default function VinylPlayer({ trackId, onPlay, ref }: VinylPlayerProps) 
 
       {state === 'loading' && (
         <div role="status" className="flex flex-col items-center space-y-4 pb-2 text-center">
-          <div aria-hidden="true" className="h-36 w-36 animate-pulse rounded-full bg-stone-200/80" />
-          <div aria-hidden="true" className="h-3 w-32 animate-pulse rounded-full bg-stone-200/80" />
+          <div aria-hidden="true" className="h-36 w-36 motion-safe:animate-pulse rounded-full bg-stone-200/80" />
+          <div aria-hidden="true" className="h-3 w-32 motion-safe:animate-pulse rounded-full bg-stone-200/80" />
           <p className="font-sans text-caption text-stone-500">Loading the soundtrack&hellip;</p>
         </div>
       )}
@@ -231,7 +244,7 @@ export default function VinylPlayer({ trackId, onPlay, ref }: VinylPlayerProps) 
           </div>
 
           <div className="space-y-1">
-            <h3 className="max-w-[240px] truncate font-sans text-caption font-semibold">{details.title}</h3>
+            <h2 className="max-w-[240px] truncate font-sans text-caption font-semibold">{details.title}</h2>
             <p className="max-w-[240px] truncate font-sans text-caption text-stone-500">{details.artist}</p>
           </div>
 
@@ -271,11 +284,16 @@ export default function VinylPlayer({ trackId, onPlay, ref }: VinylPlayerProps) 
             </p>
           )}
 
+          {/* The element is the source of truth: a play that succeeds by any
+              route (autoplay, button, restart) reconciles the card's state. */}
           <audio
             ref={audioRef}
             src={details.audioUrl}
             loop
-            onPlay={() => onPlay?.()}
+            onPlay={() => {
+              setState('playing')
+              onPlay?.()
+            }}
             onPause={() => setState((prev) => (prev === 'playing' ? 'paused' : prev))}
           />
         </div>

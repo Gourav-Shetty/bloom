@@ -170,24 +170,27 @@ export default function CollageStage({
       next.delete(photoId)
       return next
     })
+    let recovered: boolean
     try {
-      const recovered = await onRetryPhoto(photoId)
-      if (recovered) {
-        setFailedPhotos((prev) => {
-          const next = new Set(prev)
-          next.delete(photoId)
-          return next
-        })
-      } else {
-        setRetryFailedPhotos((prev) => new Set(prev).add(photoId))
-      }
-    } finally {
-      setRetryingPhotos((prev) => {
+      recovered = await onRetryPhoto(photoId)
+    } catch {
+      // A rejected re-sign is just a failed retry: keep the card and say so.
+      recovered = false
+    }
+    if (recovered) {
+      setFailedPhotos((prev) => {
         const next = new Set(prev)
         next.delete(photoId)
         return next
       })
+    } else {
+      setRetryFailedPhotos((prev) => new Set(prev).add(photoId))
     }
+    setRetryingPhotos((prev) => {
+      const next = new Set(prev)
+      next.delete(photoId)
+      return next
+    })
   }
 
   /**
@@ -223,7 +226,7 @@ export default function CollageStage({
   return (
     <div
       ref={rootRef}
-      className={`stage-fade-target gift-canvas absolute inset-0 overflow-y-auto px-4 py-8 md:p-12 ${getThemeBackgroundClass(giftPrivate?.sticker_theme)}`}
+      className={`stage-fade-target gift-canvas absolute inset-0 overflow-y-auto overflow-x-hidden px-4 py-8 md:p-12 ${getThemeBackgroundClass(giftPrivate?.sticker_theme)}`}
     >
       {/* Falling cozy tulips/roses background petals breeze */}
       <FallingPetals theme={giftPrivate?.sticker_theme} />
@@ -427,7 +430,7 @@ export default function CollageStage({
             />
             <div
               aria-hidden="true"
-              className="animate-heartbeat absolute left-1/2 top-[-20px] flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full border-2 border-tan bg-crimson font-serif text-[10px] font-bold text-white shadow-md"
+              className="motion-safe:animate-heartbeat absolute left-1/2 top-[-20px] flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full border-2 border-tan bg-crimson font-serif text-[10px] font-bold text-white shadow-md"
             >
               {giftPrivate?.monogram?.charAt(0) || 'W'}
             </div>
@@ -458,7 +461,7 @@ export default function CollageStage({
                     <div className="relative w-[240px] shrink-0 border border-stone-200/50 bg-white p-3 pb-8 shadow-2xl">
                       <div className="flex aspect-square flex-col items-center justify-center gap-3 bg-cream-dark/70 p-5 text-center">
                         <ImageOff aria-hidden="true" className="h-7 w-7 text-crimson/50" />
-                        <p className="font-sans text-caption text-ink-muted">
+                        <p role="status" className="font-sans text-caption text-ink-muted">
                           {retryFailed ? "Still couldn't load this photo." : "This photo couldn't load."}
                         </p>
                         {onRetryPhoto ? (
