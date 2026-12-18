@@ -5,6 +5,8 @@ interface PinPadProps {
   /** Shakes the dots after a wrong PIN. */
   shake: boolean
   errorMessage: string
+  /** Ignore input while a check is running or the gift is locked out. */
+  disabled?: boolean
   recipientName?: string
   senderName?: string
   onKey: (digit: number) => void
@@ -16,6 +18,7 @@ export default function PinPad({
   pin,
   shake,
   errorMessage,
+  disabled = false,
   recipientName,
   senderName,
   onKey,
@@ -48,7 +51,7 @@ export default function PinPad({
         </div>
 
         {errorMessage && (
-          <p className="text-xs font-semibold text-red-600 font-sans tracking-wide">
+          <p aria-live="polite" className="text-xs font-semibold text-red-600 font-sans tracking-wide">
             {errorMessage}
           </p>
         )}
@@ -59,7 +62,8 @@ export default function PinPad({
             <button
               key={num}
               onClick={() => onKey(num)}
-              className="w-12 h-12 rounded-full border border-tan/30 bg-white/70 hover:bg-white text-stone-700 font-sans font-bold text-lg flex items-center justify-center shadow-xs active:scale-95 transition-all"
+              disabled={disabled}
+              className="w-12 h-12 rounded-full border border-tan/30 bg-white/70 hover:bg-white text-stone-700 font-sans font-bold text-lg flex items-center justify-center shadow-xs active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white/70 disabled:active:scale-100"
             >
               {num}
             </button>
@@ -67,13 +71,15 @@ export default function PinPad({
           <div className="w-12 h-12" />
           <button
             onClick={() => onKey(0)}
-            className="w-12 h-12 rounded-full border border-tan/30 bg-white/70 hover:bg-white text-stone-700 font-sans font-bold text-lg flex items-center justify-center shadow-xs active:scale-95 transition-all"
+            disabled={disabled}
+            className="w-12 h-12 rounded-full border border-tan/30 bg-white/70 hover:bg-white text-stone-700 font-sans font-bold text-lg flex items-center justify-center shadow-xs active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white/70 disabled:active:scale-100"
           >
             0
           </button>
           <button
             onClick={onDelete}
-            className="w-12 h-12 rounded-full border border-tan/30 bg-white/70 hover:bg-white text-stone-700 font-sans font-medium text-xs flex items-center justify-center shadow-xs active:scale-95 transition-all"
+            disabled={disabled}
+            className="w-12 h-12 rounded-full border border-tan/30 bg-white/70 hover:bg-white text-stone-700 font-sans font-medium text-xs flex items-center justify-center shadow-xs active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white/70 disabled:active:scale-100"
           >
             Del
           </button>

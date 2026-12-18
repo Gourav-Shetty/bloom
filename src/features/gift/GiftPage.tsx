@@ -2,9 +2,10 @@ import { useCallback, useEffect, useReducer, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { gsap } from 'gsap'
 import { Eye } from 'lucide-react'
-import { BUCKET, generateUUID, sha256, supabase } from '../../lib/supabase'
+import { BUCKET, generateUUID, supabase } from '../../lib/supabase'
 import type { GiftPhoto, GiftPrivate, GiftPublic } from '../../lib/supabase'
 import { giftReducer, initialGiftState, type GiftEvent } from './gift-machine'
+import { verifyGiftPin } from './gift-data'
 import TouchSparkles from './components/TouchSparkles'
 import PinPad from './components/PinPad'
 import LoadingStage from './components/stages/LoadingStage'
@@ -13,8 +14,14 @@ import BouquetStage from './components/stages/BouquetStage'
 import EnvelopeStage from './components/stages/EnvelopeStage'
 import CollageStage from './components/stages/CollageStage'
 
-/** Public gift row as loaded by the legacy query, which still fetches the PIN salt. */
-type GiftPublicRecord = GiftPublic & { salt: string; monogram?: string }
+/** Lockout length used when the RPC omits retry_after_seconds (matches the server rule). */
+const DEFAULT_LOCKOUT_SECONDS = 15 * 60
+
+function formatLockTime(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${minutes}:${String(seconds).padStart(2, '0')}`
+}
 
 interface GiftPageProps {
   preview?: boolean
@@ -26,7 +33,7 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
   const [giftState, dispatch] = useReducer(giftReducer, initialGiftState)
   const stage = giftState.stage
 
-  const [giftPublic, setGiftPublic] = useState<GiftPublicRecord | null>(null)
+  const [giftPublic, setGiftPublic] = useState<GiftPublic | null>(null)
   const [giftPrivate, setGiftPrivate] = useState<GiftPrivate | null>(null)
   const [photos, setPhotos] = useState<GiftPhoto[]>([])
 
@@ -34,6 +41,9 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
   const [pin, setPin] = useState('')
   const [pinShake, setPinShake] = useState(false)
   const [pinErrorMsg, setPinErrorMsg] = useState('')
+  const [verifying, setVerifying] = useState(false)
+  // Seconds left before the lockout lifts; 0 means input is allowed.
+  const [lockSecondsLeft, setLockSecondsLeft] = useState(0)
 
   // Preview panel overrides
   const [bypassPin, setBypassPin] = useState(false)
@@ -52,7 +62,14 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
     })
   }
 
-  // Fetch initial public data (names, salt, countdown)
+  // Ticks the lockout message down to zero.
+  useEffect(() => {
+    if (lockSecondsLeft <= 0) return
+    const timer = setTimeout(() => setLockSecondsLeft((s) => Math.max(0, s - 1)), 1000)
+    return () => clearTimeout(timer)
+  }, [lockSecondsLeft])
+
+  // Fetch initial public data (names, schedule, theme)
   useEffect(() => {
     async function loadPublicData() {
       let giftId = id
@@ -79,6 +96,13 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
           localStorage.setItem('bloom_gifts', JSON.stringify(mockGifts))
           giftId = demoId
         }
+
+        // Preview is a dev-only mock flow with no gift_public view; the mock's
+        // source of truth is the same localStorage record read above.
+        const previewGift = mockGifts[giftId] as unknown as GiftPublic
+        setGiftPublic(previewGift)
+        dispatch({ type: 'LOADED', scheduledFor: previewGift.scheduled_for ?? null })
+        return
       }
 
       if (!giftId) {
@@ -88,15 +112,17 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
       }
 
       try {
+        // The public view is the only anon-readable surface after the RLS
+        // lockdown; it never exposes the salt, the hash or the message.
         const { data, error } = await supabase
-          .from('gifts')
-          .select('id, sender_name, recipient_name, salt, scheduled_for, bouquet_style, sticker_theme')
+          .from('gift_public')
+          .select('id, sender_name, recipient_name, scheduled_for, bouquet_style, sticker_theme')
           .eq('id', giftId)
           .single()
 
         if (error) throw error
 
-        const gift = data as GiftPublicRecord
+        const gift = data as GiftPublic
         setGiftPublic(gift)
 
         // Machine decides between the countdown lock and the PIN screen.
@@ -120,74 +146,62 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
     dispatch({ type: 'UNLOCKED' })
   }, [])
 
+  const locked = lockSecondsLeft > 0
+
   // Numeric passcode keypad functions
   const handleKeyClick = (num: number) => {
+    if (locked || verifying) return
     if (pin.length < 4) {
       setPin(prev => prev + num)
     }
   }
 
   const handleDelete = () => {
+    if (locked || verifying) return
     setPin(prev => prev.slice(0, -1))
   }
 
   const verifyPin = async () => {
-    setPinErrorMsg('')
+    if (verifying) return
     const giftId = giftPublic?.id || id
+    if (!giftId) return
+
+    setVerifying(true)
+    setPinErrorMsg('')
     try {
-      const hashedPin = await sha256(pin + (giftPublic?.salt ?? ''))
-      const { data, error } = await supabase
-        .from('gifts')
-        .select('*')
-        .eq('id', giftId)
-        .eq('pin_hash', hashedPin)
-        .single()
+      // Hashing, attempt logging and lockout all happen in the RPC; the client
+      // only sends the raw PIN and maps the result.
+      const result = await verifyGiftPin(supabase, giftId, pin)
 
-      if (error || !data) throw new Error('Incorrect PIN code')
+      if (result.ok) {
+        setGiftPrivate(result.gift)
 
-      setGiftPrivate(data as GiftPrivate)
-
-      // Record first opened_at metric if not already set
-      if (!data.opened_at) {
-        const now = new Date().toISOString()
-        try {
-          await supabase
-            .from('gifts')
-            .update({ opened_at: now })
-            .eq('id', giftId)
-          data.opened_at = now
-        } catch (e) {
-          console.warn('Failed to update opened_at metric:', e)
-        }
-      }
-
-      // Load Photos
-      const { data: photoData } = await supabase
-        .from('photos')
-        .select('*')
-        .eq('gift_id', giftId)
-        .order('order_index', { ascending: true })
-
-      if (photoData && photoData.length > 0) {
-        // Create signed urls for private storage assets
-        const signedPhotos = await Promise.all((photoData as GiftPhoto[]).map(async (p) => {
+        const signedPhotos = await Promise.all(result.photos.map(async (photo) => {
           const { data: urlData } = await supabase.storage
             .from(BUCKET)
-            .createSignedUrl(p.storage_path, 600) // 10 min expiry
+            .createSignedUrl(photo.storage_path, 600) // 10 min expiry
           return {
-            ...p,
+            ...photo,
+            gift_id: result.gift.id,
             signedUrl: urlData?.signedUrl,
           }
         }))
         setPhotos(signedPhotos)
+
+        transitionTo({ type: 'PIN_OK' })
+        return
       }
 
-      transitionTo({ type: 'PIN_OK' })
-    } catch {
       setPinShake(true)
       setPin('')
-      setPinErrorMsg('Incorrect PIN. Please try again.')
+      if (result.code === 'LOCKED') {
+        setLockSecondsLeft(result.retryAfterSeconds ?? DEFAULT_LOCKOUT_SECONDS)
+      } else {
+        setPinErrorMsg('Incorrect PIN. Please try again.')
+      }
       setTimeout(() => setPinShake(false), 500)
+    } finally {
+      setVerifying(false)
     }
   }
 
@@ -308,6 +322,10 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
     }, 1500)
   }
 
+  const lockoutMessage = locked
+    ? `Too many attempts. Try again in ${formatLockTime(lockSecondsLeft)}.`
+    : ''
+
   return (
     <div className={`min-h-screen relative flex flex-col justify-between overflow-x-hidden select-none font-sans ${stage === 'collage' ? 'gift-canvas' : 'bg-cream-light'}`}>
       {/* Immersive touch particle sparkle trail */}
@@ -356,7 +374,8 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
           <PinPad
             pin={pin}
             shake={pinShake}
-            errorMessage={pinErrorMsg}
+            errorMessage={lockoutMessage || pinErrorMsg}
+            disabled={locked || verifying}
             recipientName={giftPublic?.recipient_name}
             senderName={giftPublic?.sender_name}
             onKey={handleKeyClick}
@@ -375,7 +394,7 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
         {/* Stage 5: Tap to Open Envelope (Wax Seal Stamp) */}
         {stage === 'envelope' && (
           <EnvelopeStage
-            monogram={giftPrivate?.monogram || giftPublic?.monogram || 'W'}
+            monogram={giftPrivate?.monogram || 'W'}
             onOpen={() => { setTimeout(() => transitionTo({ type: 'NEXT' }), 1800) }}
           />
         )}
