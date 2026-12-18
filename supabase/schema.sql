@@ -117,7 +117,7 @@ begin
   end if;
 
   if p_pin is null
-     or encode(extensions.sha256(convert_to(p_pin || v_salt, 'UTF8')), 'hex') is distinct from v_pin_hash then
+     or encode(sha256(convert_to(p_pin || v_salt, 'UTF8')), 'hex') is distinct from v_pin_hash then
     insert into public.pin_attempts (gift_id, success) values (p_gift_id, false);
 
     -- The attempt that reaches the threshold already reports LOCKED.
@@ -278,13 +278,13 @@ begin
     p_recipient,
     upper(left(coalesce(p_monogram, ''), 2)),
     v_salt,
-    encode(extensions.sha256(convert_to(coalesce(p_pin, '') || v_salt, 'UTF8')), 'hex'),
+    encode(sha256(convert_to(coalesce(p_pin, '') || v_salt, 'UTF8')), 'hex'),
     p_message,
     p_bouquet,
     p_theme,
     p_spotify,
     p_scheduled,
-    encode(extensions.sha256(convert_to(v_manage_token, 'UTF8')), 'hex')
+    encode(sha256(convert_to(v_manage_token, 'UTF8')), 'hex')
   )
   returning id into v_gift_id;
 
@@ -318,7 +318,7 @@ begin
 
   if not found
      or v_hash is null
-     or encode(extensions.sha256(convert_to(coalesce(p_manage_token, ''), 'UTF8')), 'hex') is distinct from v_hash then
+     or encode(sha256(convert_to(coalesce(p_manage_token, ''), 'UTF8')), 'hex') is distinct from v_hash then
     raise exception 'INVALID_MANAGE_TOKEN';
   end if;
 
@@ -404,7 +404,7 @@ begin
 
   if not found
      or v_gift.manage_token_hash is null
-     or encode(extensions.sha256(convert_to(coalesce(p_token, ''), 'UTF8')), 'hex') is distinct from v_gift.manage_token_hash then
+     or encode(sha256(convert_to(coalesce(p_token, ''), 'UTF8')), 'hex') is distinct from v_gift.manage_token_hash then
     return null;
   end if;
 

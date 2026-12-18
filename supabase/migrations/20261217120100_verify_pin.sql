@@ -66,7 +66,7 @@ begin
   -- pgcrypto lives in the `extensions` schema on Supabase and search_path is
   -- empty here, so sha256 is schema-qualified.
   if p_pin is null
-     or encode(extensions.sha256(convert_to(p_pin || v_salt, 'UTF8')), 'hex') is distinct from v_pin_hash then
+     or encode(sha256(convert_to(p_pin || v_salt, 'UTF8')), 'hex') is distinct from v_pin_hash then
     insert into public.pin_attempts (gift_id, success) values (p_gift_id, false);
 
     -- The attempt that reaches the threshold already reports LOCKED.
