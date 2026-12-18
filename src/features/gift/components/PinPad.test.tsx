@@ -132,6 +132,22 @@ describe('PinPad', () => {
     expect(container.querySelector('.shake-anim')).not.toBeNull()
   })
 
+  it('shows a media failure without blaming the PIN or shaking the dots', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi
+      .fn()
+      .mockRejectedValue(
+        new PinSubmitError({ code: 'MEDIA', message: "Couldn't load your memories - try again." }),
+      )
+    const { container } = renderPad(onSubmit)
+
+    await typePin(user, '1234')
+
+    expect(await screen.findByText("Couldn't load your memories - try again.")).toBeInTheDocument()
+    // The PIN was accepted; only the photos failed, so the dots stay still.
+    expect(container.querySelector('.shake-anim')).toBeNull()
+  })
+
   it('replaces the wrong-PIN message with a lockout and its retry time', async () => {
     const user = userEvent.setup()
     const onSubmit = vi

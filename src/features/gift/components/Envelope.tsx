@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { gsap } from 'gsap'
+import { useReducedMotion } from '../../../lib/use-reduced-motion'
 
 interface EnvelopeProps {
   monogram?: string
@@ -11,12 +12,22 @@ export default function Envelope({ monogram, onOpen }: EnvelopeProps) {
   const [isOpened, setIsOpened] = useState(false)
   const [isOpening, setIsOpening] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const reducedMotion = useReducedMotion()
 
   const letterL = monogram ? monogram.charAt(0).toUpperCase() : 'R'
   const letterR = monogram ? monogram.charAt(monogram.length - 1).toUpperCase() : 'J'
 
   const handleOpen = () => {
     if (isOpening || isOpened) return
+
+    // The seal is decorative motion: with reduced motion, skip straight to
+    // the letter.
+    if (reducedMotion) {
+      setIsOpened(true)
+      onOpen()
+      return
+    }
+
     const root = rootRef.current
     if (!root) return
     setIsOpening(true)
@@ -101,10 +112,14 @@ export default function Envelope({ monogram, onOpen }: EnvelopeProps) {
         }}
       />
 
-      {/* Wax Seal split wrapper */}
-      <div
-        className="wax-seal-wrapper absolute z-30 cursor-pointer w-24 h-24 flex items-center justify-center select-none active:scale-95 transition-transform"
+      {/* Wax Seal split wrapper: a real button, so the seal opens by tap,
+          click, Enter or Space. */}
+      <button
+        type="button"
+        className="wax-seal-wrapper absolute z-30 flex h-24 w-24 cursor-pointer select-none items-center justify-center transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tan-light active:scale-95 disabled:cursor-default"
         onClick={handleOpen}
+        disabled={isOpening || isOpened}
+        aria-label="Open the sealed letter"
         style={{ top: '40%', left: '50%', transform: 'translate(-50%, -50%)' }}
       >
         {/* Left Seal Half */}
@@ -139,9 +154,9 @@ export default function Envelope({ monogram, onOpen }: EnvelopeProps) {
 
         {/* Small gold sparkle stamp label */}
         <div className="absolute bottom-[-16px] bg-crimson-dark border border-tan/30 text-amber-200 text-[8px] font-sans font-bold tracking-widest px-2 py-0.5 rounded-sm shadow-sm pointer-events-none uppercase">
-          tap seal
+          press seal
         </div>
-      </div>
+      </button>
     </div>
   )
 }

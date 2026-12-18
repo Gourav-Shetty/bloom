@@ -4,6 +4,7 @@ import { gsap } from 'gsap'
 import { Eye } from 'lucide-react'
 import { BUCKET, generateUUID, supabase } from '../../lib/supabase'
 import type { GiftPhoto, GiftPrivate, GiftPublic } from '../../lib/supabase'
+import { useReducedMotion } from '../../lib/use-reduced-motion'
 import { giftReducer, initialGiftState, type GiftEvent } from './gift-machine'
 import { verifyGiftPin, signGiftMedia } from './gift-data'
 import { recordMetric } from './metrics'
@@ -15,6 +16,7 @@ import CountdownStage from './components/stages/CountdownStage'
 import BouquetStage from './components/stages/BouquetStage'
 import EnvelopeStage from './components/stages/EnvelopeStage'
 import CollageStage from './components/stages/CollageStage'
+import ErrorStage from './components/stages/ErrorStage'
 
 interface GiftPageProps {
   preview?: boolean
@@ -25,6 +27,10 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
 
   const [giftState, dispatch] = useReducer(giftReducer, initialGiftState)
   const stage = giftState.stage
+  const reducedMotion = useReducedMotion()
+
+  // Bumped by the error stage's retry to re-run the loading effect.
+  const [reloadKey, setReloadKey] = useState(0)
 
   const [giftPublic, setGiftPublic] = useState<GiftPublic | null>(null)
   const [giftPrivate, setGiftPrivate] = useState<GiftPrivate | null>(null)
@@ -38,6 +44,10 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
 
   // Fade the current stage out, then let the machine move to the next one.
   const transitionTo = (event: GiftEvent) => {
+    if (reducedMotion) {
+      dispatch(event)
+      return
+    }
     gsap.to('.stage-fade-target', {
       opacity: 0,
       scale: 0.96,
@@ -84,8 +94,7 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
       }
 
       if (!giftId) {
-        alert('Invalid gift ID. Create a memory first!')
-        dispatch({ type: 'JUMP', stage: 'loading' })
+        dispatch({ type: 'ERROR', message: 'Invalid gift link. Ask the sender for a new one.' })
         return
       }
 
@@ -107,22 +116,33 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
         dispatch({ type: 'LOADED', scheduledFor: gift.scheduled_for })
       } catch (err) {
         console.error(err)
-        alert('Could not find this secret gift code.')
+        dispatch({ type: 'ERROR', message: 'Could not find this secret gift code.' })
       }
     }
     loadPublicData()
-  }, [id, preview])
+  }, [id, preview, reloadKey])
 
   useEffect(() => {
+    // Reduced motion: no entrance tween, and any half-faded stage is reset.
+    if (reducedMotion) {
+      gsap.set('.stage-fade-target', { clearProps: 'all' })
+      return
+    }
     gsap.fromTo('.stage-fade-target',
       { opacity: 0, scale: 0.98 },
       { opacity: 1, scale: 1, duration: 0.55, ease: 'power2.out' }
     )
-  }, [stage])
+  }, [stage, reducedMotion])
 
   const handleUnlock = useCallback(() => {
     dispatch({ type: 'UNLOCKED' })
   }, [])
+
+  // Retry from the error stage: show loading again and re-run the load effect.
+  const handleRetry = () => {
+    dispatch({ type: 'JUMP', stage: 'loading' })
+    setReloadKey((key) => key + 1)
+  }
 
   /**
    * Verifies the PIN from the lock screen. PinPad owns the entry state; it
@@ -151,10 +171,7 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
         throw new PinSubmitError({ code: 'LOCKED', retryAfterSeconds: media.retryAfterSeconds })
       }
       // The PIN was accepted, so don't blame it when the photos fail to load.
-      throw new PinSubmitError({
-        code: 'WRONG_PIN',
-        message: 'Your PIN was right, but your photos could not be loaded. Please try again.',
-      })
+      throw new PinSubmitError({ code: 'MEDIA' })
     }
 
     setPhotos(media.photos)
@@ -283,7 +300,7 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
       )}
 
       {/* Main stage screen */}
-      <div className={`grow flex items-center justify-center relative min-h-[500px] ${stage === 'collage' ? '' : 'p-4'}`}>
+      <main className={`grow flex items-center justify-center relative min-h-[500px] ${stage === 'collage' ? '' : 'p-4'}`}>
 
         {/* Stage 1: Loading Wreath Spinner */}
         {stage === 'loading' && <LoadingStage />}
@@ -317,7 +334,7 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
         {stage === 'envelope' && (
           <EnvelopeStage
             monogram={giftPrivate?.monogram || 'W'}
-            onOpen={() => { setTimeout(() => transitionTo({ type: 'NEXT' }), 1800) }}
+            onOpen={() => transitionTo({ type: 'NEXT' })}
           />
         )}
 
@@ -331,7 +348,10 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
             onAudioPlay={handleAudioPlay}
           />
         )}
-      </div>
+
+        {/* Failure surface: replaces every alert() in the gift flow */}
+        {stage === 'error' && <ErrorStage message={giftState.error} onRetry={handleRetry} />}
+      </main>
     </div>
   )
 }

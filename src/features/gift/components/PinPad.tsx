@@ -24,15 +24,16 @@ function formatLockTime(totalSeconds: number): string {
 
 // Stage 3: PIN lock screen with the numeric keypad.
 export default function PinPad({ onSubmit, recipientName, senderName }: PinPadProps) {
-  const { pin, status, errorMessage, retryAfterSeconds, press, backspace, clear } = usePin({
+  const { pin, status, errorCode, errorMessage, retryAfterSeconds, press, backspace, clear } = usePin({
     length: PIN_LENGTH,
     onSubmit,
   })
   const reducedMotion = useReducedMotion()
 
   const busy = status === 'checking' || status === 'locked'
-  // A lockout is not a wrong PIN, and reduced motion turns the shake off.
-  const shake = status === 'error' && !reducedMotion
+  // Only a wrong PIN shakes: a lockout or a media failure is not the entry,
+  // and reduced motion turns the shake off.
+  const shake = status === 'error' && errorCode === 'WRONG_PIN' && !reducedMotion
 
   // The keypad listens on the whole screen, so typing anywhere drives it.
   useEffect(() => {

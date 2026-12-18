@@ -1,15 +1,16 @@
 // Stage 1: loading wreath spinner.
 export default function LoadingStage() {
   return (
-    <div className="stage-fade-target text-center space-y-6">
+    <div role="status" className="stage-fade-target space-y-6 text-center">
       <img
         src="/assets/wreath.png"
-        alt="Wreath Spinner"
-        className="w-40 h-40 md:w-48 md:h-48 mx-auto wreath-spin"
+        alt=""
+        aria-hidden="true"
+        className="wreath-spin mx-auto h-40 w-40 md:h-48 md:w-48"
       />
-      <div className="text-crimson font-mono tracking-[0.5em] text-sm font-semibold select-none">
-        L O A D I N G
-      </div>
+      <p className="font-sans text-caption font-semibold uppercase tracking-[0.4em] text-crimson">
+        Loading your gift…
+      </p>
     </div>
   )
 }

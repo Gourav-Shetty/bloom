@@ -63,6 +63,15 @@ describe('giftReducer', () => {
     expect(giftReducer(collageState(null), { type: 'REPLAY' }).stage).toBe('lock')
   })
 
+  it('jumps straight to a named stage, including the error stage', () => {
+    const errorState = giftReducer(initialGiftState, { type: 'JUMP', stage: 'error' })
+    expect(errorState.stage).toBe('error')
+
+    expect(giftReducer(errorState, { type: 'JUMP', stage: 'lock' }).stage).toBe('lock')
+    // Jumping to the stage it is already on keeps the same state object.
+    expect(giftReducer(errorState, { type: 'JUMP', stage: 'error' })).toBe(errorState)
+  })
+
   it('enters the error stage and keeps the message', () => {
     const state = giftReducer(initialGiftState, {
       type: 'ERROR',

@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type PinStatus = 'idle' | 'checking' | 'error' | 'locked'
 
-export type PinFailureCode = 'WRONG_PIN' | 'LOCKED'
+/**
+ * `WRONG_PIN` blames the entry and shakes the dots; `LOCKED` starts the
+ * lockout; `MEDIA` means the PIN was accepted but the photos failed to load,
+ * so it shows a message without blaming the entry.
+ */
+export type PinFailureCode = 'WRONG_PIN' | 'LOCKED' | 'MEDIA'
 
 export interface PinFailure {
   code: PinFailureCode
@@ -15,12 +20,22 @@ export interface PinFailure {
  * Reported by `onSubmit` when a PIN check fails. `LOCKED` carries the seconds
  * left before the recipient may try again; anything else shows `message`.
  */
+/**
+ * Reported by `onSubmit` when a PIN check fails. `LOCKED` carries the seconds
+ * left before the recipient may try again; anything else shows `message`.
+ */
+const DEFAULT_MESSAGES: Record<PinFailureCode, string> = {
+  WRONG_PIN: 'Incorrect PIN. Please try again.',
+  LOCKED: 'Too many attempts.',
+  MEDIA: "Couldn't load your memories - try again.",
+}
+
 export class PinSubmitError extends Error {
   readonly code: PinFailureCode
   readonly retryAfterSeconds?: number
 
   constructor({ code, retryAfterSeconds, message }: PinFailure) {
-    super(message ?? (code === 'LOCKED' ? 'Too many attempts.' : 'Incorrect PIN. Please try again.'))
+    super(message ?? DEFAULT_MESSAGES[code])
     this.name = 'PinSubmitError'
     this.code = code
     this.retryAfterSeconds = retryAfterSeconds
@@ -39,6 +54,8 @@ export interface UsePinOptions {
 export interface UsePinResult {
   pin: string
   status: PinStatus
+  /** Why the last check failed; null while idle, checking or locked. */
+  errorCode: PinFailureCode | null
   errorMessage: string | null
   /** Seconds left before a lockout lifts; 0 when not locked. */
   retryAfterSeconds: number
@@ -58,6 +75,7 @@ export interface UsePinResult {
 export function usePin({ length = 4, onSubmit }: UsePinOptions): UsePinResult {
   const [pin, setPin] = useState('')
   const [status, setStatus] = useState<PinStatus>('idle')
+  const [errorCode, setErrorCode] = useState<PinFailureCode | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [retryAfterSeconds, setRetryAfterSeconds] = useState(0)
 
@@ -74,6 +92,7 @@ export function usePin({ length = 4, onSubmit }: UsePinOptions): UsePinResult {
   const submit = useCallback(
     async (value: string) => {
       applyStatus('checking')
+      setErrorCode(null)
       setErrorMessage(null)
       try {
         await onSubmit(value)
@@ -87,10 +106,12 @@ export function usePin({ length = 4, onSubmit }: UsePinOptions): UsePinResult {
         if (error instanceof PinSubmitError && error.code === 'LOCKED') {
           // A lockout is not a wrong PIN: drop the stale message, keep the timer.
           applyStatus('locked')
+          setErrorCode(null)
           setErrorMessage(null)
           setRetryAfterSeconds(Math.max(1, error.retryAfterSeconds ?? DEFAULT_LOCKOUT_SECONDS))
         } else {
           applyStatus('error')
+          setErrorCode(error instanceof PinSubmitError ? error.code : 'WRONG_PIN')
           setErrorMessage(error instanceof PinSubmitError ? error.message : 'Incorrect PIN. Please try again.')
         }
       }
@@ -109,6 +130,7 @@ export function usePin({ length = 4, onSubmit }: UsePinOptions): UsePinResult {
       setPin(next)
       if (statusRef.current === 'error') {
         applyStatus('idle')
+        setErrorCode(null)
         setErrorMessage(null)
       }
       if (next.length === length) void submit(next)
@@ -125,6 +147,7 @@ export function usePin({ length = 4, onSubmit }: UsePinOptions): UsePinResult {
     setPin(next)
     if (statusRef.current === 'error') {
       applyStatus('idle')
+      setErrorCode(null)
       setErrorMessage(null)
     }
   }, [applyStatus])
@@ -133,6 +156,7 @@ export function usePin({ length = 4, onSubmit }: UsePinOptions): UsePinResult {
     if (statusRef.current === 'checking' || statusRef.current === 'locked') return
     pinRef.current = ''
     setPin('')
+    setErrorCode(null)
     setErrorMessage(null)
     applyStatus('idle')
   }, [applyStatus])
@@ -148,5 +172,5 @@ export function usePin({ length = 4, onSubmit }: UsePinOptions): UsePinResult {
     return () => clearTimeout(timer)
   }, [applyStatus, retryAfterSeconds, status])
 
-  return { pin, status, errorMessage, retryAfterSeconds, press, backspace, clear }
+  return { pin, status, errorCode, errorMessage, retryAfterSeconds, press, backspace, clear }
 }
