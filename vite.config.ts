@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
 import fs from 'fs'
 import path from 'path'
 
@@ -11,11 +12,43 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      manifest: {
+        name: 'BLOOM',
+        short_name: 'BLOOM',
+        description: 'Compose and share a secret animated digital memory collage',
+        theme_color: '#6E1B24',
+        background_color: '#FFFDD0',
+        display: 'standalone',
+        orientation: 'portrait',
+        start_url: '/compose',
+        icons: [
+          {
+            src: '/icons/icon-192.png',
+            sizes: '192x192',
+            type: 'image/png'
+          },
+          {
+            src: '/icons/icon-512.png',
+            sizes: '512x512',
+            type: 'image/png'
+          }
+        ]
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,webp,woff2,png,svg}'],
+        // The gift and manage pages must never be served a cached shell: the
+        // recipient always gets the live, PIN-gated version from the network.
+        navigateFallbackDenylist: [/^\/g\//, /^\/manage\//]
+      }
+    }),
     {
       name: 'mock-db-middleware',
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
-          if (req.url.startsWith('/api/mock-db')) {
+          const url = req.url ?? '';
+          if (url.startsWith('/api/mock-db')) {
             const dbPath = path.resolve(process.cwd(), 'mock_db.json');
             
             // Ensure file exists
@@ -46,18 +79,18 @@ export default defineConfig({
                   res.end(JSON.stringify({ success: true }));
                 } catch (err) {
                   res.writeHead(400, { 'Content-Type': 'application/json' });
-                  res.end(JSON.stringify({ error: err.message }));
+                  res.end(JSON.stringify({ error: (err as Error).message }));
                 }
               });
             }
-          } else if (req.url.startsWith('/api/mock-upload')) {
+          } else if (url.startsWith('/api/mock-upload')) {
             const uploadDir = path.resolve(process.cwd(), 'public/uploads');
             if (!fs.existsSync(uploadDir)) {
               fs.mkdirSync(uploadDir, { recursive: true });
             }
             
             const filename = req.headers['x-filename'] || `photo_${Date.now()}.png`;
-            const filePath = path.join(uploadDir, filename);
+            const filePath = path.join(uploadDir, filename as string);
             const writeStream = fs.createWriteStream(filePath);
             
             req.pipe(writeStream);
