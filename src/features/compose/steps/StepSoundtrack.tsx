@@ -12,7 +12,7 @@ interface StepSoundtrackProps {
 }
 
 const INPUT_CLASS =
-  'w-full rounded-xl border-2 bg-white/70 px-4 py-2 font-serif text-sm text-stone-850 transition-all placeholder:text-[#C48F97] focus:outline-hidden'
+  'min-h-11 w-full rounded-xl border-2 bg-white/70 px-4 py-2 font-serif text-sm text-stone-850 transition-all placeholder:text-[#C48F97] focus:outline-hidden'
 
 // Step 4: pick the Spotify song embedded in the finished gift.
 export default function StepSoundtrack({

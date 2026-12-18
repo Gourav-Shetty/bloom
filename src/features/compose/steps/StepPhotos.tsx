@@ -31,7 +31,7 @@ const PHOTO_ROTATIONS = [
 ]
 
 const ACTION_BUTTON =
-  'flex h-11 w-11 items-center justify-center rounded-full text-stone-500 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent'
+  'flex h-11 w-11 items-center justify-center rounded-full text-stone-500 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson aria-disabled:cursor-not-allowed aria-disabled:opacity-30 aria-disabled:hover:bg-transparent'
 
 // Step 5: upload one to six photos and put them in order, by drag or keyboard.
 export default function StepPhotos({
@@ -66,6 +66,10 @@ export default function StepPhotos({
   }
 
   const handleMove = (from: number, to: number) => {
+    // The buttons stay focusable at either end (aria-disabled, not disabled,
+    // so a reorder that lands a photo at the end never drops focus to
+    // <body>), but pressing them there must not announce a phantom move.
+    if (to < 0 || to >= photos.length) return
     onMove(from, to)
     setAnnouncement(`Memory ${from + 1} moved to position ${to + 1}.`)
   }
@@ -160,7 +164,7 @@ export default function StepPhotos({
                     <button
                       type="button"
                       onClick={() => handleMove(idx, idx - 1)}
-                      disabled={isFirst}
+                      aria-disabled={isFirst || undefined}
                       aria-label={`Move memory ${idx + 1} up`}
                       className={ACTION_BUTTON}
                     >
@@ -169,7 +173,7 @@ export default function StepPhotos({
                     <button
                       type="button"
                       onClick={() => handleMove(idx, idx + 1)}
-                      disabled={isLast}
+                      aria-disabled={isLast || undefined}
                       aria-label={`Move memory ${idx + 1} down`}
                       className={ACTION_BUTTON}
                     >

@@ -12,7 +12,7 @@ interface StepDoneProps {
 type CopiedField = 'share' | 'manage'
 
 const COPY_BUTTON =
-  'flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-xs font-semibold text-white shadow-md transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2'
+  'flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-xs font-semibold text-white shadow-md transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson'
 
 // Step 7: the finished gift link, its QR code, the private manage link and a
 // way to start over.
