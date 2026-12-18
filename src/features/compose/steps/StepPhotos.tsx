@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import type { ChangeEvent, DragEvent, RefObject } from 'react'
 import { Grid, Image as ImageIcon, Plus, Trash2 } from 'lucide-react'
+import { HEIC_NOTE, validatePhotoFiles } from '../../../lib/file-validation'
 import type { ComposePhoto } from '../validation'
 
 interface StepPhotosProps {
@@ -31,11 +33,48 @@ export default function StepPhotos({
   onDragOver,
   onDrop,
 }: StepPhotosProps) {
+  const [uploadMessages, setUploadMessages] = useState<string[]>([])
+
+  // Validate the batch before it reaches the parent: blocking problems keep
+  // the files out of the wizard, while the HEIC note only informs.
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? [])
+    const messages = validatePhotoFiles(photos.length, files)
+    setUploadMessages(messages)
+
+    if (!messages.some((message) => message !== HEIC_NOTE)) {
+      onUpload(e)
+    }
+
+    // Reset so choosing the same file again still fires a change event.
+    e.target.value = ''
+  }
+
+  const uploadErrors = uploadMessages.filter((message) => message !== HEIC_NOTE)
+  const uploadNotes = [...new Set(uploadMessages.filter((message) => message === HEIC_NOTE))]
+
   return (
     <div className="space-y-6">
       <h2 className="text-xl font-serif text-stone-800 flex items-center gap-2 border-b border-[#D4A0A0]/20 pb-2">
         <ImageIcon className="w-5 h-5 text-[#6B0F1A]" /> Step 5: Upload Photos (1–6)
       </h2>
+
+      {uploadErrors.length > 0 && (
+        <div
+          role="alert"
+          className="rounded-lg border border-[#6B0F1A]/30 bg-rose-50/60 px-4 py-3 text-sm text-[#6B0F1A] space-y-1"
+        >
+          {uploadErrors.map((message, idx) => (
+            <p key={idx}>{message}</p>
+          ))}
+        </div>
+      )}
+
+      {uploadNotes.length > 0 && (
+        <p role="status" className="text-xs italic text-stone-500">
+          {uploadNotes.join(' ')}
+        </p>
+      )}
 
       {photos.length < 6 && (
         <div
@@ -48,7 +87,7 @@ export default function StepPhotos({
           <input
             type="file"
             ref={fileInputRef}
-            onChange={onUpload}
+            onChange={handleFileChange}
             accept="image/*"
             multiple
             className="hidden"

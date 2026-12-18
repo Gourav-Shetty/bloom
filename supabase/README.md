@@ -19,6 +19,7 @@ The storage bucket is **`photos`** (private). Older docs that say
 |---|---|
 | `20261217120000_security.sql` | RLS lockdown on `gifts`/`photos`, owner-rights `gift_public` view, `pin_attempts` log with a deny policy, nullable `gifts.manage_token_hash`. |
 | `20261217120300_manage.sql` | `get_manage_state(gift_id, token)`: the anon-callable, security-definer summary behind the sender's management link. Returns `null` unless `sha256(token)` matches `manage_token_hash`. |
+| `20261217120400_storage.sql` | `photos` bucket limits (8MB, `image/jpeg|png|webp|heic`) and object policies: anon may insert and select in that bucket, never update or delete. |
 
 Later migrations (`verify_pin`, write RPCs, storage) are owned by their
 tasks; this README's cutover section stays authoritative for ordering.
@@ -65,6 +66,40 @@ select * from gift_public;        -- public columns only
 select * from gifts;             -- 0 rows
 select pin_hash from gift_public; -- ERROR: column does not exist
 ```
+
+## Storage (`photos` bucket)
+
+The bucket is private and exists in the dashboard; `20261217120400_storage.sql`
+only tightens it. Apply it in the dashboard SQL editor with the other
+migrations (it needs the `storage` schema, so it cannot be rehearsed in a bare
+Postgres like the function migrations).
+
+1. Storage -> `photos` bucket exists (private). If not, create it first: the
+   migration raises rather than silently skipping.
+2. Apply `migrations/20261217120400_storage.sql`.
+3. Verify in the SQL editor:
+
+   ```sql
+   select id, public, file_size_limit, allowed_mime_types
+     from storage.buckets where id = 'photos';
+   -- photos | false | 8388608 | {image/jpeg,image/png,image/webp,image/heic}
+
+   select policyname, roles, cmd, permissive
+     from pg_policies
+    where schemaname = 'storage' and tablename = 'objects'
+    order by policyname;
+   ```
+
+4. Drop any other permissive policy on `storage.objects` that an old setup left
+   for `anon`: permissive policies OR together, so one leftover "allow all"
+   would re-open the bucket despite the new ones.
+5. Exercise it at cutover: a valid JPEG/PNG upload from compose succeeds, a
+   9MB file and a PDF are rejected by Storage itself (`supabase start` storage
+   logs locally, or the network tab on the deployed app).
+
+Note: Storage implements both listing and signed-URL creation as `SELECT`, so
+RLS cannot keep anon from listing while allowing signing. The select policy is
+scoped to this bucket and gift folders are unguessable UUIDs.
 
 ## Edge functions
 

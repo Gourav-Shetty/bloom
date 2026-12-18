@@ -28,9 +28,14 @@ export function validatePhotoFiles(existing: number, files: File[]): string[] {
     }
 
     const type = file.type.toLowerCase()
-    if (!(ALLOWED_PHOTO_TYPES as readonly string[]).includes(type)) {
+    // iPhone HEIC uploads often arrive with no MIME type; trust the extension then.
+    const extension = file.name.toLowerCase().split('.').pop() ?? ''
+    const isHeic =
+      type === 'image/heic' || (type === '' && (extension === 'heic' || extension === 'heif'))
+
+    if (!isHeic && !(ALLOWED_PHOTO_TYPES as readonly string[]).includes(type)) {
       messages.push(`"${file.name}" is not a supported image: use JPEG, PNG, WebP or HEIC.`)
-    } else if (type === 'image/heic') {
+    } else if (isHeic) {
       messages.push(HEIC_NOTE)
     }
   }

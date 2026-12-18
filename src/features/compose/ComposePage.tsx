@@ -84,13 +84,9 @@ export default function ComposePage() {
     setSpotifyLink(DEFAULT_SPOTIFY_LINK)
   }
 
-  // Photo Uploader Logic
+  // Photo Uploader Logic (StepPhotos validates size/type/count before this runs)
   const handlePhotoUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? [])
-    if (photos.length + files.length > 6) {
-      alert('You can upload a maximum of 6 photos.')
-      return
-    }
 
     const newPhotos = files.map((file, idx) => ({
       file,

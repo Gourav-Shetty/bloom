@@ -156,7 +156,7 @@ npm run build
 
 1. Create a free project at [supabase.com](https://supabase.com)
 2. Open the SQL editor and run `supabase/schema.sql`
-3. Create a storage bucket named `bloom-media` (set to private)
+3. Create a storage bucket named `photos` (set to private)
 4. Create a `.env` file in the project root:
 
 ```env

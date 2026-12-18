@@ -51,6 +51,19 @@ describe('validatePhotoFiles', () => {
     expect(messages).toEqual([HEIC_NOTE])
   })
 
+  it('accepts a HEIC/HEIF file whose MIME type is empty, using its extension', () => {
+    // iPhone uploads often arrive with no MIME type at all.
+    expect(validatePhotoFiles(0, [file('IMG_0001.HEIC', '')])).toEqual([HEIC_NOTE])
+    expect(validatePhotoFiles(0, [file('portrait.heif', '')])).toEqual([HEIC_NOTE])
+  })
+
+  it('still rejects an empty MIME type with a non-HEIC extension', () => {
+    const messages = validatePhotoFiles(0, [file('mystery.jpg', '')])
+
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toMatch(/mystery\.jpg/)
+  })
+
   it('reports every problem in a mixed batch', () => {
     const messages = validatePhotoFiles(6, [
       file('huge.jpg', 'image/jpeg', 9 * MB),

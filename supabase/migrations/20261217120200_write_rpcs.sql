@@ -6,8 +6,11 @@
 --
 -- After this migration the anon client never inserts/updates tables directly:
 --   create_gift        - inserts the gift, owns salt/pin_hash/manage_token,
---                        limited to 5 gifts per IP per hour
---   add_gift_photo     - inserts a photo row, authorised by the manage token
+--                        limited to 5 gifts per IP per hour; rejects a PIN
+--                        that is not exactly 4 digits
+--   add_gift_photo     - inserts a photo row, authorised by the manage token;
+--                        the path must sit inside the gift's folder and the
+--                        order must be 0-5
 --   record_gift_metric - whitelisted counters (music|reveal|replay|scratch)
 --
 -- Depends on 20261217120000_security.sql (RLS lockdown, manage_token_hash)
@@ -65,6 +68,12 @@ declare
   v_manage_token text;
   v_gift_id uuid;
 begin
+  -- The wizard validates this too, but the server is the source of truth:
+  -- a malformed PIN would make the gift impossible to open.
+  if p_pin is null or p_pin !~ '^\d{4}$' then
+    raise exception 'INVALID_PIN';
+  end if;
+
   -- x-forwarded-for may be a list ("client, proxy"); the first entry is the client.
   v_ip := coalesce(
     trim(split_part(
@@ -144,6 +153,20 @@ begin
      or v_hash is null
      or encode(sha256(convert_to(coalesce(p_manage_token, ''), 'UTF8')), 'hex') is distinct from v_hash then
     raise exception 'INVALID_MANAGE_TOKEN';
+  end if;
+
+  -- A photo may only live inside its own gift's folder, so one valid token
+  -- cannot point a gift at another gift's (or an arbitrary) object. The
+  -- client only ever sends "<gift id>/<uuid>.<ext>", so `..` is never legit.
+  if p_path is null
+     or p_path not like p_gift_id::text || '/%'
+     or p_path like '%..%' then
+    raise exception 'INVALID_PHOTO_PATH';
+  end if;
+
+  -- At most six photos per gift (orders 0-5).
+  if p_order is null or p_order < 0 or p_order > 5 then
+    raise exception 'INVALID_PHOTO_ORDER';
   end if;
 
   insert into public.photos (gift_id, storage_path, order_index)
