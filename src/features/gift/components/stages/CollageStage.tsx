@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
+import confetti from 'canvas-confetti'
 import { Heart, ImageOff, RotateCcw } from 'lucide-react'
-import ScratchPhoto from '../../../../components/ScratchPhoto'
+import ScratchPhoto from '../ScratchPhoto'
 import VinylPlayer, { type VinylPlayerHandle } from '../VinylPlayer'
 import FallingPetals from '../FallingPetals'
 import { getThemeBackgroundClass, getThemeDecorations } from '../../themes'
@@ -68,6 +69,10 @@ export default function CollageStage({
   const [failedPhotos, setFailedPhotos] = useState<Set<string>>(new Set())
   const [retryingPhotos, setRetryingPhotos] = useState<Set<string>>(new Set())
   const [retryFailedPhotos, setRetryFailedPhotos] = useState<Set<string>>(new Set())
+
+  // One celebration for the whole collage, not one burst per photo.
+  const revealedPhotoIds = useRef<Set<string>>(new Set())
+  const celebratedRef = useRef(false)
 
   // Entrance timeline, scoped to this stage's root. Under reduced motion the
   // collage simply renders in its final state.
@@ -183,6 +188,27 @@ export default function CollageStage({
         return next
       })
     }
+  }
+
+  /**
+   * A photo was revealed. Report it, and once the last one is in, celebrate
+   * once - quiet under reduced motion.
+   */
+  const handlePhotoReveal = (photoId: string, index: number) => {
+    onPhotoScratch(index)
+    revealedPhotoIds.current.add(photoId)
+
+    if (celebratedRef.current || photos.length === 0) return
+    if (revealedPhotoIds.current.size < photos.length) return
+
+    celebratedRef.current = true
+    if (reducedMotion) return
+    confetti({
+      particleCount: 80,
+      spread: 70,
+      origin: { y: 0.7 },
+      colors: ['#6E1B24', '#C99E66', '#A4B494', '#FFFDD0'],
+    })
   }
 
   const handleReplay = () => {
@@ -420,7 +446,6 @@ export default function CollageStage({
           {photos.map((photo, index) => {
             const retrying = retryingPhotos.has(photo.id)
             const retryFailed = retryFailedPhotos.has(photo.id)
-            const showRetry = !photo.signedUrl || failedPhotos.has(photo.id)
             const tilt = PHOTO_TILTS[index % PHOTO_TILTS.length]
 
             return (
@@ -429,7 +454,7 @@ export default function CollageStage({
                 className="scattered-photo-item mb-8 flex break-inside-avoid justify-center"
               >
                 <div className={`${tilt} transition-transform duration-300 hover:rotate-0 hover:scale-105 focus-within:rotate-0`}>
-                  {showRetry ? (
+                  {!photo.signedUrl || failedPhotos.has(photo.id) ? (
                     <div className="relative w-[240px] shrink-0 border border-stone-200/50 bg-white p-3 pb-8 shadow-2xl">
                       <div className="flex aspect-square flex-col items-center justify-center gap-3 bg-cream-dark/70 p-5 text-center">
                         <ImageOff aria-hidden="true" className="h-7 w-7 text-crimson/50" />
@@ -457,8 +482,9 @@ export default function CollageStage({
                   ) : (
                     <ScratchPhoto
                       imageSrc={photo.signedUrl}
+                      alt={`Memory photo ${index + 1} of ${photos.length}`}
                       orderIndex={photo.order_index}
-                      onReveal={() => onPhotoScratch(index)}
+                      onReveal={() => handlePhotoReveal(photo.id, index)}
                       onImageError={() => handlePhotoError(photo.id)}
                     />
                   )}

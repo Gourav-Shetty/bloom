@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import confetti from 'canvas-confetti'
 import { gsap } from 'gsap'
 import { axe } from 'jest-axe'
 import type { ComponentProps, Ref } from 'react'
@@ -9,9 +10,11 @@ import CollageStage from './CollageStage'
 
 const { pauseMock } = vi.hoisted(() => ({ pauseMock: vi.fn() }))
 
+vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
+
 // The scratch canvas needs a real 2d context (Task 16 owns its own tests);
 // here we only care about the card wiring around it.
-vi.mock('../../../../components/ScratchPhoto', async () => {
+vi.mock('../ScratchPhoto', async () => {
   const { createElement } = await import('react')
   return {
     default: ({
@@ -89,6 +92,7 @@ function setReducedMotion(matches: boolean) {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.mocked(confetti).mockClear()
   window.matchMedia = originalMatchMedia
 })
 
@@ -155,6 +159,32 @@ describe('CollageStage', () => {
     await user.click(screen.getByRole('button', { name: /reveal photo 2/i }))
 
     expect(onPhotoScratch).toHaveBeenCalledWith(1)
+  })
+
+  it('celebrates once, when the last photo is revealed', async () => {
+    const user = userEvent.setup()
+    const confettiMock = vi.mocked(confetti)
+    renderCollage({ photos: [photo(0), photo(1)] })
+
+    await user.click(screen.getByRole('button', { name: /reveal photo 1/i }))
+    expect(confettiMock).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: /reveal photo 2/i }))
+    expect(confettiMock).toHaveBeenCalledTimes(1)
+
+    // A repeated reveal of the same photo is not a new celebration.
+    await user.click(screen.getByRole('button', { name: /reveal photo 2/i }))
+    expect(confettiMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('celebrates silently under reduced motion', async () => {
+    setReducedMotion(true)
+    const user = userEvent.setup()
+    renderCollage({ photos: [photo(0)] })
+
+    await user.click(screen.getByRole('button', { name: /reveal photo 1/i }))
+
+    expect(vi.mocked(confetti)).not.toHaveBeenCalled()
   })
 
   it('offers a per-photo retry when a signed photo fails to load, and recovers', async () => {

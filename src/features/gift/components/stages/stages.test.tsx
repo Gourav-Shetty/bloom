@@ -34,7 +34,7 @@ vi.mock('../../gift-data', () => ({
 vi.mock('../TouchSparkles', () => ({ default: () => null }))
 
 // The scratch canvas needs a real 2d context; its own tests live with Task 16.
-vi.mock('../../../../components/ScratchPhoto', async () => {
+vi.mock('../ScratchPhoto', async () => {
   const { createElement } = await import('react')
   return {
     default: ({
