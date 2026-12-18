@@ -95,13 +95,22 @@ Postgres like the function migrations).
    would re-open the bucket despite the new ones.
 5. Exercise it at cutover: a valid JPEG/PNG upload from compose succeeds, a
    9MB file and a PDF are rejected by Storage itself (`supabase start` storage
-   logs locally, or the network tab on the deployed app).
+   logs locally, or the network tab on the deployed app), and opening a gift
+   returns signed photo URLs from `sign-gift-media`.
 
-Note: Storage implements both listing and signed-URL creation as `SELECT`, so
-RLS cannot keep anon from listing while allowing signing. The select policy is
-scoped to this bucket and gift folders are unguessable UUIDs.
+`anon` gets no SELECT on `storage.objects`: Storage implements both listing and
+signed-URL creation as SELECT, so any read policy would expose every gift's
+objects. Media URLs are signed server-side by the `sign-gift-media` edge
+function after it re-verifies the PIN.
 
 ## Edge functions
+
+`supabase/functions/sign-gift-media` hands the recipient's browser short-lived
+(10 minute) signed URLs for one gift's photos. It takes `{ gift_id, pin }`,
+re-verifies the PIN through `verify_gift_pin` (same attempt log and lockout
+rules; failures come back as the same `WRONG_PIN`/`LOCKED` payload) and only
+then signs with the service role. Since the bucket grants anon no SELECT, this
+is the only path from a photo row to a media URL.
 
 `supabase/functions/revoke-gift` permanently deletes a gift: it verifies the
 management token against `manage_token_hash`, removes the gift's storage

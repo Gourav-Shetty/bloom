@@ -158,6 +158,34 @@ describe('mock rpc backend', () => {
     expect(data).toMatchObject({ ok: true })
   })
 
+  it('serves signed photo URLs from the sign-gift-media stub only for the right PIN', async () => {
+    const mockClient = await loadClient({ gifts: {}, photos: [] })
+    const { data: created } = await mockClient.rpc('create_gift', {
+      p_sender: 'A', p_recipient: 'B', p_monogram: 'AB', p_pin: '1234', p_message: 'm',
+      p_bouquet: 'b', p_theme: 't', p_spotify: null, p_scheduled: null,
+    })
+    const { gift_id: giftId, manage_token: manageToken } = created as unknown as {
+      gift_id: string
+      manage_token: string
+    }
+    await mockClient.rpc('add_gift_photo', {
+      p_gift_id: giftId, p_manage_token: manageToken, p_path: `${giftId}/a.jpg`, p_order: 0,
+    })
+
+    const { data: wrong } = await mockClient.functions.invoke('sign-gift-media', {
+      body: { gift_id: giftId, pin: '9999' },
+    })
+    expect(wrong).toEqual({ ok: false, code: 'WRONG_PIN' })
+
+    const { data } = await mockClient.functions.invoke('sign-gift-media', {
+      body: { gift_id: giftId, pin: '1234' },
+    })
+    expect(data).toMatchObject({
+      ok: true,
+      photos: [{ storage_path: `${giftId}/a.jpg`, order_index: 0, signed_url: expect.any(String) }],
+    })
+  })
+
   it('shows the manage state and revokes the gift only with its manage token', async () => {
     const mockClient = await loadClient({ gifts: {}, photos: [] })
     const { data: created } = await mockClient.rpc('create_gift', {

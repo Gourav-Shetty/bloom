@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { ChangeEvent, DragEvent } from 'react'
+import type { DragEvent } from 'react'
 import { ChevronLeft, ChevronRight, Flower2, Sparkles } from 'lucide-react'
 import { BUCKET, generateUUID, supabase } from '../../lib/supabase'
 import { DEFAULT_SPOTIFY_LINK } from './presets'
@@ -85,9 +85,7 @@ export default function ComposePage() {
   }
 
   // Photo Uploader Logic (StepPhotos validates size/type/count before this runs)
-  const handlePhotoUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? [])
-
+  const handlePhotoUpload = (files: File[]) => {
     const newPhotos = files.map((file, idx) => ({
       file,
       previewUrl: URL.createObjectURL(file),

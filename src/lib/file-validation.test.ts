@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HEIC_NOTE, validatePhotoFiles } from './file-validation'
+import { HEIC_NOTE, normalizePhotoFile, validatePhotoFiles } from './file-validation'
 
 const MB = 1024 * 1024
 
@@ -71,5 +71,26 @@ describe('validatePhotoFiles', () => {
     ])
 
     expect(messages).toHaveLength(3)
+  })
+})
+
+describe('normalizePhotoFile', () => {
+  it('labels an empty-MIME HEIC/HEIF file with its real type, keeping its bytes', () => {
+    for (const name of ['IMG_0001.HEIC', 'portrait.heif']) {
+      const original = file(name, '', 2048)
+      const normalized = normalizePhotoFile(original)
+
+      expect(normalized.type).toBe('image/heic')
+      expect(normalized.name).toBe(name)
+      expect(normalized.size).toBe(2048)
+    }
+  })
+
+  it('leaves files with a MIME type, or a non-HEIC name, untouched', () => {
+    const jpeg = file('a.jpg', 'image/jpeg')
+    expect(normalizePhotoFile(jpeg)).toBe(jpeg)
+
+    const mystery = file('mystery.jpg', '')
+    expect(normalizePhotoFile(mystery)).toBe(mystery)
   })
 })

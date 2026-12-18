@@ -66,6 +66,9 @@ describe('StepPhotos uploader', () => {
     choose([file('IMG_0001.HEIC', '')])
 
     expect(onUpload).toHaveBeenCalledTimes(1)
+    // Normalised before it reaches the wizard, so Storage gets image/heic
+    // instead of application/octet-stream.
+    expect(onUpload.mock.calls[0][0][0].type).toBe('image/heic')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(HEIC_NOTE)
   })

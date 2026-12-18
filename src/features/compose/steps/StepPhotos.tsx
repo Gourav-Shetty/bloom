@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import type { ChangeEvent, DragEvent, RefObject } from 'react'
 import { Grid, Image as ImageIcon, Plus, Trash2 } from 'lucide-react'
-import { HEIC_NOTE, validatePhotoFiles } from '../../../lib/file-validation'
+import { HEIC_NOTE, normalizePhotoFile, validatePhotoFiles } from '../../../lib/file-validation'
 import type { ComposePhoto } from '../validation'
 
 interface StepPhotosProps {
   photos: ComposePhoto[]
   fileInputRef: RefObject<HTMLInputElement | null>
-  onUpload: (e: ChangeEvent<HTMLInputElement>) => void
+  onUpload: (files: File[]) => void
   onRemove: (index: number) => void
   onDragStart: (e: DragEvent<HTMLDivElement>, index: number) => void
   onDragOver: (e: DragEvent<HTMLDivElement>) => void
@@ -38,12 +38,13 @@ export default function StepPhotos({
   // Validate the batch before it reaches the parent: blocking problems keep
   // the files out of the wizard, while the HEIC note only informs.
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? [])
+    // Empty-MIME HEIC files are labelled first, so Storage accepts them.
+    const files = Array.from(e.target.files ?? []).map(normalizePhotoFile)
     const messages = validatePhotoFiles(photos.length, files)
     setUploadMessages(messages)
 
     if (!messages.some((message) => message !== HEIC_NOTE)) {
-      onUpload(e)
+      onUpload(files)
     }
 
     // Reset so choosing the same file again still fires a change event.

@@ -4,11 +4,25 @@ export const MAX_PHOTO_BYTES = 8 * 1024 * 1024
 export const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'] as const
 
 /**
- * A note, not a rejection: HEIC photos are accepted but may be converted
- * before display. Every other message `validatePhotoFiles` returns blocks
- * the upload - callers can compare against this constant to tell them apart.
+ * A note, not a rejection: HEIC photos are accepted as-is, but some browsers
+ * cannot display them. Every other message `validatePhotoFiles` returns
+ * blocks the upload - callers can compare against this constant to tell
+ * them apart.
  */
-export const HEIC_NOTE = 'HEIC photos are accepted, but may be converted to JPEG for display.'
+export const HEIC_NOTE =
+  'HEIC photos are accepted as-is. If one does not display, convert it to JPEG on your phone and upload it again.'
+
+/**
+ * iPhone HEIC files often arrive with an empty MIME type, which Storage would
+ * store as application/octet-stream and the bucket's allowlist would reject.
+ * Labels them with their real type instead of widening the allowlist.
+ */
+export function normalizePhotoFile(file: File): File {
+  if (file.type === '' && /\.(heic|heif)$/i.test(file.name)) {
+    return new File([file], file.name, { type: 'image/heic' })
+  }
+  return file
+}
 
 /**
  * Checks a batch of photo files about to be queued on the compose wizard.

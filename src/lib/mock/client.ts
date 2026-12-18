@@ -467,13 +467,32 @@ async function mockRpc(fn: string, args: MockRow = {}): Promise<MockRpcResult> {
 }
 
 /**
- * Dev-only stand-in for the edge functions the app invokes. `revoke-gift`
- * mirrors the real function: token check, then delete the gift and its photos.
- * The Vite mock DB has no delete endpoint, so the deletion is local to this
- * browser's mock tables (a reload can resurrect the row from mock_db.json).
+ * Dev-only stand-in for the edge functions the app invokes.
+ *   sign-gift-media mirrors the real one: verify the PIN with the same mock
+ *   logic as verify_gift_pin, then hand out signed URLs for the gift's photos.
+ *   revoke-gift mirrors the real function: token check, then delete the gift
+ *   and its photos. The Vite mock DB has no delete endpoint, so the deletion
+ *   is local to this browser's mock tables (a reload can resurrect the row
+ *   from mock_db.json).
  */
 async function mockInvoke(functionName: string, options?: { body?: unknown }): Promise<MockInvokeResult> {
   ensureMockDbLoaded()
+
+  if (functionName === 'sign-gift-media') {
+    const body = (options?.body ?? {}) as { gift_id?: unknown; pin?: unknown }
+    const giftId = String(body.gift_id ?? '')
+
+    const verify = await mockRpc('verify_gift_pin', { p_gift_id: giftId, p_pin: String(body.pin ?? '') })
+    const payload = verify.data as { ok?: boolean; photos?: MockRow[] } | null
+    if (payload?.ok !== true) return { data: { ok: false, code: 'WRONG_PIN' }, error: null }
+
+    const photos: MockRow[] = []
+    for (const photo of payload.photos ?? []) {
+      const { data } = await mockStorageClient.from('photos').createSignedUrl(String(photo.storage_path), 600)
+      photos.push({ ...photo, signed_url: data?.signedUrl ?? photo.storage_path })
+    }
+    return { data: { ok: true, photos }, error: null }
+  }
 
   if (functionName !== 'revoke-gift') {
     return { data: null, error: { message: `Unknown function: ${functionName}`, context: { status: 404 } } }

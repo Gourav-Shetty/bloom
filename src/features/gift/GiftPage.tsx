@@ -5,7 +5,7 @@ import { Eye } from 'lucide-react'
 import { BUCKET, generateUUID, supabase } from '../../lib/supabase'
 import type { GiftPhoto, GiftPrivate, GiftPublic } from '../../lib/supabase'
 import { giftReducer, initialGiftState, type GiftEvent } from './gift-machine'
-import { verifyGiftPin } from './gift-data'
+import { verifyGiftPin, signGiftMedia } from './gift-data'
 import { recordMetric } from './metrics'
 import TouchSparkles from './components/TouchSparkles'
 import PinPad from './components/PinPad'
@@ -162,6 +162,17 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
     setPin(prev => prev.slice(0, -1))
   }
 
+  const showPinFailure = (failure: { code: 'WRONG_PIN' | 'LOCKED'; retryAfterSeconds?: number }) => {
+    setPinShake(true)
+    setPin('')
+    if (failure.code === 'LOCKED') {
+      setLockSecondsLeft(failure.retryAfterSeconds ?? DEFAULT_LOCKOUT_SECONDS)
+    } else {
+      setPinErrorMsg('Incorrect PIN. Please try again.')
+    }
+    setTimeout(() => setPinShake(false), 500)
+  }
+
   const verifyPin = async () => {
     if (verifying) return
     const giftId = giftPublic?.id || id
@@ -174,33 +185,23 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
       // only sends the raw PIN and maps the result.
       const result = await verifyGiftPin(supabase, giftId, pin)
 
-      if (result.ok) {
-        setGiftPrivate(result.gift)
-
-        const signedPhotos = await Promise.all(result.photos.map(async (photo) => {
-          const { data: urlData } = await supabase.storage
-            .from(BUCKET)
-            .createSignedUrl(photo.storage_path, 600) // 10 min expiry
-          return {
-            ...photo,
-            gift_id: result.gift.id,
-            signedUrl: urlData?.signedUrl,
-          }
-        }))
-        setPhotos(signedPhotos)
-
-        transitionTo({ type: 'PIN_OK' })
+      if (!result.ok) {
+        showPinFailure(result)
         return
       }
 
-      setPinShake(true)
-      setPin('')
-      if (result.code === 'LOCKED') {
-        setLockSecondsLeft(result.retryAfterSeconds ?? DEFAULT_LOCKOUT_SECONDS)
-      } else {
-        setPinErrorMsg('Incorrect PIN. Please try again.')
+      setGiftPrivate(result.gift)
+
+      // The bucket grants anon no SELECT: the edge function re-checks the PIN
+      // (same lockout rules) and returns 10-minute signed URLs server-side.
+      const media = await signGiftMedia(supabase, giftId, pin)
+      if (!media.ok) {
+        showPinFailure(media)
+        return
       }
-      setTimeout(() => setPinShake(false), 500)
+
+      setPhotos(media.photos)
+      transitionTo({ type: 'PIN_OK' })
     } finally {
       setVerifying(false)
     }

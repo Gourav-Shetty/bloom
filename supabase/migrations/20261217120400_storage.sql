@@ -24,15 +24,18 @@
 --     from pg_policies
 --    where schemaname = 'storage' and tablename = 'objects'
 --    order by policyname;
---   -- expected Bloom rows: anon upload (INSERT), anon read (SELECT),
+--   -- expected Bloom rows: anon upload (INSERT),
 --   -- anon no update (UPDATE, restrictive), anon no delete (DELETE, restrictive).
+--   -- There is NO anon SELECT policy: signed URLs come from the
+--   -- sign-gift-media edge function, which runs with the service role.
 --   -- Drop any other permissive anon policy on storage.objects: it would OR
 --   -- with these and re-open the bucket.
 -- =============================================================================
 
 -- 1. Bucket limits. file_size_limit is in bytes (8MB); allowed_mime_types
 --    gates the Content-Type at upload time, so oversized or non-image bodies
---    are rejected by Storage itself, not only by the client.
+--    are rejected by Storage itself, not only by the client. The bucket is
+--    private: media is only ever served through signed URLs.
 do $$
 begin
   if not exists (select 1 from storage.buckets where id = 'photos') then
@@ -41,32 +44,27 @@ begin
 end $$;
 
 update storage.buckets
-   set file_size_limit = 8388608,
+   set public = false,
+       file_size_limit = 8388608,
        allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'image/heic']
  where id = 'photos';
 
 -- 2. Object policies for the photos bucket. The client only ever needs to
---    - insert new photos while composing a gift, and
---    - select objects to sign URLs for known photo paths.
---    Updates and deletes stay closed: revoking a gift removes its objects
---    from the revoke-gift edge function, which runs with the service role
---    and bypasses RLS.
---
---    Note on `list`: Storage implements both listing and signed-URL creation
---    as SELECTs, so RLS cannot tell them apart. The select policy is scoped to
---    this bucket; gift folders are unguessable UUIDs, which is what keeps
---    other gifts' paths unknown.
+--    insert new photos while composing a gift. It gets no SELECT: Storage
+--    implements listing and signed-URL creation as the same SELECT, so any
+--    read policy would expose every gift's objects. The sign-gift-media edge
+--    function signs URLs after re-verifying the PIN, with the service role.
+--    Updates and deletes stay closed: revoking a gift removes its objects from
+--    the revoke-gift edge function, also with the service role.
 drop policy if exists "photos anon upload" on storage.objects;
 create policy "photos anon upload" on storage.objects
   for insert
   to anon
   with check (bucket_id = 'photos');
 
+-- Removes the read policy an earlier draft of this migration created, and any
+-- legacy one with the same name, so re-applying is safe.
 drop policy if exists "photos anon read" on storage.objects;
-create policy "photos anon read" on storage.objects
-  for select
-  to anon
-  using (bucket_id = 'photos');
 
 -- 3. Belt and braces against legacy permissive policies on the production
 --    project: restrictive policies always AND with permissive grants, so

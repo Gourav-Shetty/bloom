@@ -49,3 +49,70 @@ export async function verifyGiftPin(
     return { ok: false, code: 'WRONG_PIN' }
   }
 }
+
+/** One photo as signed by the sign-gift-media edge function (snake_case). */
+interface SignedPhotoPayload {
+  id: string
+  storage_path: string
+  order_index: number
+  signed_url: string
+}
+
+/** Shape of the JSON returned by the sign-gift-media edge function. */
+interface SignMediaPayload {
+  ok: boolean
+  photos?: SignedPhotoPayload[]
+  code?: 'WRONG_PIN' | 'LOCKED'
+  retry_after_seconds?: number
+}
+
+export type SignMediaResult =
+  | { ok: true; photos: GiftPhoto[] }
+  | { ok: false; code: 'WRONG_PIN' | 'LOCKED'; retryAfterSeconds?: number }
+
+/**
+ * Signs one gift's photo URLs through the sign-gift-media edge function.
+ *
+ * The storage bucket grants anon no SELECT, so this - right after a successful
+ * PIN entry - is the only way the recipient's browser gets media URLs. The
+ * function re-verifies the PIN server-side with the same lockout rules and
+ * returns 10-minute signed URLs.
+ *
+ * Like verifyGiftPin it never throws: transport or backend failures are
+ * logged and reported as a wrong PIN so the lock screen can simply retry.
+ */
+export async function signGiftMedia(
+  client: BloomClient,
+  giftId: string,
+  pin: string,
+): Promise<SignMediaResult> {
+  try {
+    const { data, error } = await client.functions.invoke('sign-gift-media', {
+      body: { gift_id: giftId, pin },
+    })
+
+    if (error) {
+      console.error('sign-gift-media failed:', error)
+      return { ok: false, code: 'WRONG_PIN' }
+    }
+
+    const payload = data as SignMediaPayload | null
+    if (payload?.ok === true) {
+      const photos = (payload.photos ?? []).map((photo) => ({
+        id: photo.id,
+        gift_id: giftId,
+        storage_path: photo.storage_path,
+        order_index: photo.order_index,
+        signedUrl: photo.signed_url,
+      }))
+      return { ok: true, photos }
+    }
+    if (payload?.code === 'LOCKED') {
+      return { ok: false, code: 'LOCKED', retryAfterSeconds: payload.retry_after_seconds }
+    }
+    return { ok: false, code: 'WRONG_PIN' }
+  } catch (err) {
+    console.error('sign-gift-media failed:', err)
+    return { ok: false, code: 'WRONG_PIN' }
+  }
+}
