@@ -1,94 +1,135 @@
-import { Lock } from 'lucide-react'
+import { useEffect } from 'react'
+import { Delete, Eraser, Lock } from 'lucide-react'
+import { useReducedMotion } from '../../../lib/use-reduced-motion'
+import { Button } from '../../../ui/Button'
+import { Card } from '../../../ui/Card'
+import { usePin } from './use-pin'
 
 interface PinPadProps {
-  pin: string
-  /** Shakes the dots after a wrong PIN. */
-  shake: boolean
-  errorMessage: string
-  /** Ignore input while a check is running or the gift is locked out. */
-  disabled?: boolean
+  /** Verifies the PIN; reject with PinSubmitError to report a failure. */
+  onSubmit: (pin: string) => Promise<void>
   recipientName?: string
   senderName?: string
-  onKey: (digit: number) => void
-  onDelete: () => void
+}
+
+const PIN_LENGTH = 4
+const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
+const LOCKED_ANNOUNCEMENT = 'Too many attempts. Please wait before trying again.'
+
+function formatLockTime(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${minutes}:${String(seconds).padStart(2, '0')}`
 }
 
 // Stage 3: PIN lock screen with the numeric keypad.
-export default function PinPad({
-  pin,
-  shake,
-  errorMessage,
-  disabled = false,
-  recipientName,
-  senderName,
-  onKey,
-  onDelete,
-}: PinPadProps) {
+export default function PinPad({ onSubmit, recipientName, senderName }: PinPadProps) {
+  const { pin, status, errorMessage, retryAfterSeconds, press, backspace, clear } = usePin({
+    length: PIN_LENGTH,
+    onSubmit,
+  })
+  const reducedMotion = useReducedMotion()
+
+  const busy = status === 'checking' || status === 'locked'
+  // A lockout is not a wrong PIN, and reduced motion turns the shake off.
+  const shake = status === 'error' && !reducedMotion
+
+  // The keypad listens on the whole screen, so typing anywhere drives it.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      if (/^\d$/.test(event.key)) {
+        event.preventDefault()
+        press(event.key)
+      } else if (event.key === 'Backspace') {
+        event.preventDefault()
+        backspace()
+      }
+      // Enter is left to the browser: it activates the focused key, and the
+      // PIN submits itself the moment its fourth digit lands.
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [backspace, press])
+
+  const progress = status === 'checking' ? 'Checking your PIN…' : pin ? `${pin.length} of ${PIN_LENGTH} digits entered` : ''
+
   return (
     <div
       className="stage-fade-target absolute inset-0 flex items-center justify-center bg-cover bg-center px-4"
       style={{ backgroundImage: 'linear-gradient(rgba(255, 253, 246, 0.6), rgba(255, 253, 246, 0.45)), url(/assets/wallpaper.webp)' }}
     >
-      <div className="w-full max-w-xs bg-parchment rounded-2xl p-6 shadow-xl border border-tan/30 text-center space-y-6">
-        <div className="space-y-1">
-          <div className="flex justify-center mb-1">
-            <Lock className="w-6 h-6 text-crimson" />
+      <Card className="w-full max-w-xs space-y-5 p-6 text-center">
+        <header className="space-y-1">
+          <div className="mb-1 flex justify-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-crimson/10 text-crimson">
+              <Lock className="h-6 w-6" aria-hidden="true" />
+            </span>
           </div>
-          <h2 className="font-script text-4xl text-crimson">Welcome, {recipientName || 'My Love'} 🌷</h2>
-          <p className="text-stone-500 text-xs font-sans italic tracking-wide">a little secret...</p>
-        </div>
+          <h2 className="font-script text-h1 text-crimson">Welcome, {recipientName || 'My Love'} 🌷</h2>
+          <p className="font-sans text-caption italic tracking-wide text-ink-muted">a little secret...</p>
+        </header>
 
-        {/* Dots representing entered code length */}
-        <div className={`flex items-center justify-center gap-4 py-2 ${shake ? 'shake-anim' : ''}`}>
-          {[1, 2, 3, 4].map(dot => (
-            <div
-              key={dot}
-              className={`w-3.5 h-3.5 rounded-full border border-crimson/50 transition-all duration-150 ${
-                pin.length >= dot ? 'bg-crimson scale-110 shadow-xs' : 'bg-transparent'
+        {/* Dots mirror the entry; the live regions below speak it. */}
+        <div aria-hidden="true" className={`flex items-center justify-center gap-4 py-1 ${shake ? 'shake-anim' : ''}`}>
+          {Array.from({ length: PIN_LENGTH }, (_, index) => (
+            <span
+              key={index}
+              className={`h-3.5 w-3.5 rounded-full border transition-all duration-150 ${
+                pin.length > index ? 'scale-110 border-crimson bg-crimson' : 'border-crimson/50 bg-transparent'
               }`}
             />
           ))}
         </div>
 
-        {errorMessage && (
-          <p aria-live="polite" className="text-xs font-semibold text-red-600 font-sans tracking-wide">
-            {errorMessage}
+        <p aria-live="polite" className="sr-only">
+          {progress}
+        </p>
+
+        {/* Outcome announcement. The retry countdown below stays outside it. */}
+        <p aria-live="polite" aria-atomic="true" className="min-h-5 font-sans text-caption font-semibold tracking-wide text-crimson">
+          {status === 'error' ? errorMessage : status === 'locked' ? LOCKED_ANNOUNCEMENT : ''}
+        </p>
+
+        {status === 'locked' && retryAfterSeconds > 0 && (
+          <p className="font-sans text-caption text-ink-muted">
+            Try again in <span className="font-semibold tabular-nums text-crimson">{formatLockTime(retryAfterSeconds)}</span>
           </p>
         )}
 
-        {/* Pad buttons */}
-        <div className="grid grid-cols-3 gap-y-3 gap-x-6 px-4">
-          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(num => (
-            <button
-              key={num}
-              onClick={() => onKey(num)}
-              disabled={disabled}
-              className="w-12 h-12 rounded-full border border-tan/30 bg-white/70 hover:bg-white text-stone-700 font-sans font-bold text-lg flex items-center justify-center shadow-xs active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white/70 disabled:active:scale-100"
-            >
-              {num}
-            </button>
+        <div role="group" aria-label="PIN keypad" className="grid grid-cols-3 gap-3">
+          {DIGITS.map((value) => (
+            <Button key={value} variant="ghost" size="md" className="w-full" disabled={busy} onClick={() => press(value)}>
+              {value}
+            </Button>
           ))}
-          <div className="w-12 h-12" />
-          <button
-            onClick={() => onKey(0)}
-            disabled={disabled}
-            className="w-12 h-12 rounded-full border border-tan/30 bg-white/70 hover:bg-white text-stone-700 font-sans font-bold text-lg flex items-center justify-center shadow-xs active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white/70 disabled:active:scale-100"
+          <Button
+            variant="ghost"
+            size="md"
+            className="w-full"
+            aria-label="Clear PIN"
+            disabled={busy || pin.length === 0}
+            onClick={clear}
           >
+            <Eraser className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <Button variant="ghost" size="md" className="w-full" disabled={busy} onClick={() => press('0')}>
             0
-          </button>
-          <button
-            onClick={onDelete}
-            disabled={disabled}
-            className="w-12 h-12 rounded-full border border-tan/30 bg-white/70 hover:bg-white text-stone-700 font-sans font-medium text-xs flex items-center justify-center shadow-xs active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white/70 disabled:active:scale-100"
+          </Button>
+          <Button
+            variant="ghost"
+            size="md"
+            className="w-full"
+            aria-label="Delete last digit"
+            disabled={busy}
+            onClick={backspace}
           >
-            Del
-          </button>
+            <Delete className="h-4 w-4" aria-hidden="true" />
+          </Button>
         </div>
 
-        <div className="text-[10px] text-stone-400 font-sans">
-          From: {senderName || 'Secret'}
-        </div>
-      </div>
+        <p className="font-sans text-caption text-ink-muted">From: {senderName || 'Secret'}</p>
+      </Card>
     </div>
   )
 }

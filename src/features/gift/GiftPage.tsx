@@ -9,20 +9,12 @@ import { verifyGiftPin, signGiftMedia } from './gift-data'
 import { recordMetric } from './metrics'
 import TouchSparkles from './components/TouchSparkles'
 import PinPad from './components/PinPad'
+import { PinSubmitError } from './components/use-pin'
 import LoadingStage from './components/stages/LoadingStage'
 import CountdownStage from './components/stages/CountdownStage'
 import BouquetStage from './components/stages/BouquetStage'
 import EnvelopeStage from './components/stages/EnvelopeStage'
 import CollageStage from './components/stages/CollageStage'
-
-/** Lockout length used when the RPC omits retry_after_seconds (matches the server rule). */
-const DEFAULT_LOCKOUT_SECONDS = 15 * 60
-
-function formatLockTime(totalSeconds: number): string {
-  const minutes = Math.floor(totalSeconds / 60)
-  const seconds = totalSeconds % 60
-  return `${minutes}:${String(seconds).padStart(2, '0')}`
-}
 
 interface GiftPageProps {
   preview?: boolean
@@ -37,14 +29,6 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
   const [giftPublic, setGiftPublic] = useState<GiftPublic | null>(null)
   const [giftPrivate, setGiftPrivate] = useState<GiftPrivate | null>(null)
   const [photos, setPhotos] = useState<GiftPhoto[]>([])
-
-  // Pin entry states
-  const [pin, setPin] = useState('')
-  const [pinShake, setPinShake] = useState(false)
-  const [pinErrorMsg, setPinErrorMsg] = useState('')
-  const [verifying, setVerifying] = useState(false)
-  // Seconds left before the lockout lifts; 0 means input is allowed.
-  const [lockSecondsLeft, setLockSecondsLeft] = useState(0)
 
   // Preview panel overrides
   const [bypassPin, setBypassPin] = useState(false)
@@ -62,13 +46,6 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
       onComplete: () => dispatch(event),
     })
   }
-
-  // Ticks the lockout message down to zero.
-  useEffect(() => {
-    if (lockSecondsLeft <= 0) return
-    const timer = setTimeout(() => setLockSecondsLeft((s) => Math.max(0, s - 1)), 1000)
-    return () => clearTimeout(timer)
-  }, [lockSecondsLeft])
 
   // Fetch initial public data (names, schedule, theme)
   useEffect(() => {
@@ -147,71 +124,42 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
     dispatch({ type: 'UNLOCKED' })
   }, [])
 
-  const locked = lockSecondsLeft > 0
-
-  // Numeric passcode keypad functions
-  const handleKeyClick = (num: number) => {
-    if (locked || verifying) return
-    if (pin.length < 4) {
-      setPin(prev => prev + num)
-    }
-  }
-
-  const handleDelete = () => {
-    if (locked || verifying) return
-    setPin(prev => prev.slice(0, -1))
-  }
-
-  const showPinFailure = (failure: { code: 'WRONG_PIN' | 'LOCKED'; retryAfterSeconds?: number }) => {
-    setPinShake(true)
-    setPin('')
-    if (failure.code === 'LOCKED') {
-      setLockSecondsLeft(failure.retryAfterSeconds ?? DEFAULT_LOCKOUT_SECONDS)
-    } else {
-      setPinErrorMsg('Incorrect PIN. Please try again.')
-    }
-    setTimeout(() => setPinShake(false), 500)
-  }
-
-  const verifyPin = async () => {
-    if (verifying) return
+  /**
+   * Verifies the PIN from the lock screen. PinPad owns the entry state; it
+   * reads a thrown PinSubmitError to show a wrong PIN or a lockout.
+   */
+  const handlePinSubmit = async (pin: string) => {
     const giftId = giftPublic?.id || id
-    if (!giftId) return
-
-    setVerifying(true)
-    setPinErrorMsg('')
-    try {
-      // Hashing, attempt logging and lockout all happen in the RPC; the client
-      // only sends the raw PIN and maps the result.
-      const result = await verifyGiftPin(supabase, giftId, pin)
-
-      if (!result.ok) {
-        showPinFailure(result)
-        return
-      }
-
-      setGiftPrivate(result.gift)
-
-      // The bucket grants anon no SELECT: the edge function re-checks the PIN
-      // (same lockout rules) and returns 10-minute signed URLs server-side.
-      const media = await signGiftMedia(supabase, giftId, pin)
-      if (!media.ok) {
-        showPinFailure(media)
-        return
-      }
-
-      setPhotos(media.photos)
-      transitionTo({ type: 'PIN_OK' })
-    } finally {
-      setVerifying(false)
+    if (!giftId) {
+      throw new PinSubmitError({ code: 'WRONG_PIN', message: 'Could not find this secret gift.' })
     }
+
+    // Hashing, attempt logging and lockout all happen in the RPC; the client
+    // only sends the raw PIN and maps the result.
+    const result = await verifyGiftPin(supabase, giftId, pin)
+    if (!result.ok) {
+      throw new PinSubmitError({ code: result.code, retryAfterSeconds: result.retryAfterSeconds })
+    }
+
+    setGiftPrivate(result.gift)
+
+    // The bucket grants anon no SELECT: the edge function re-checks the PIN
+    // (same lockout rules) and returns 10-minute signed URLs server-side.
+    const media = await signGiftMedia(supabase, giftId, pin)
+    if (!media.ok) {
+      if (media.code === 'LOCKED') {
+        throw new PinSubmitError({ code: 'LOCKED', retryAfterSeconds: media.retryAfterSeconds })
+      }
+      // The PIN was accepted, so don't blame it when the photos fail to load.
+      throw new PinSubmitError({
+        code: 'WRONG_PIN',
+        message: 'Your PIN was right, but your photos could not be loaded. Please try again.',
+      })
+    }
+
+    setPhotos(media.photos)
+    transitionTo({ type: 'PIN_OK' })
   }
-
-  useEffect(() => {
-    if (pin.length === 4) {
-      verifyPin()
-    }
-  }, [pin])
 
   const loadBypassContent = async () => {
     const giftId = giftPublic?.id || id
@@ -290,7 +238,6 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
   }
 
   const handleReplay = async () => {
-    setPin('')
     dispatch({ type: 'JUMP', stage: 'loading' })
     setBypassPin(false)
 
@@ -305,10 +252,6 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
       dispatch({ type: 'REPLAY' })
     }, 1500)
   }
-
-  const lockoutMessage = locked
-    ? `Too many attempts. Try again in ${formatLockTime(lockSecondsLeft)}.`
-    : ''
 
   return (
     <div className={`min-h-screen relative flex flex-col justify-between overflow-x-hidden select-none font-sans ${stage === 'collage' ? 'gift-canvas' : 'bg-cream-light'}`}>
@@ -356,14 +299,9 @@ export default function GiftPage({ preview = false }: GiftPageProps) {
         {/* Stage 3: PIN Lock Screen passcode keypad */}
         {stage === 'lock' && (
           <PinPad
-            pin={pin}
-            shake={pinShake}
-            errorMessage={lockoutMessage || pinErrorMsg}
-            disabled={locked || verifying}
+            onSubmit={handlePinSubmit}
             recipientName={giftPublic?.recipient_name}
             senderName={giftPublic?.sender_name}
-            onKey={handleKeyClick}
-            onDelete={handleDelete}
           />
         )}
 
