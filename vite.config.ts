@@ -40,7 +40,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,webp,woff2,png,svg}'],
         // The gift and manage pages must never be served a cached shell: the
         // recipient always gets the live, PIN-gated version from the network.
-        navigateFallbackDenylist: [/^\/g\//, /^\/manage\//]
+        // Case-insensitive because React Router matches paths case-insensitively:
+        // /G/abc is the same gift route and must not hit the cached shell either.
+        navigateFallbackDenylist: [/^\/(g|manage)\//i]
       }
     }),
     {

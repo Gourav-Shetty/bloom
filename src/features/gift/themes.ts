@@ -53,6 +53,7 @@ export function getThemeDecorations(theme?: string | null): ThemeDecoration[] {
 const THEME_BACKGROUNDS: Record<string, string> = {
   'red-valentine': 'bg-crimson-crumpled',
   'soft-floral': 'bg-stone-100',
+  'pastel-dream': 'bg-indigo-50/50',
   'golden-birthday': 'bg-golden-birthday',
   'rose-anniversary': 'bg-rose-anniversary',
   'graduation-star': 'bg-graduation-star',
@@ -60,7 +61,13 @@ const THEME_BACKGROUNDS: Record<string, string> = {
   'long-distance': 'bg-long-distance',
 }
 
-/** Collage background class for a sticker theme. */
+/**
+ * Collage background class for a sticker theme. A missing or unknown theme
+ * (legacy gifts, ids from a future release) falls back to the crimson
+ * scrapbook canvas - cream polaroids, parchment cards and letter on deep
+ * crimson - so the default stays BLOOM's romantic look instead of a pale
+ * neutral.
+ */
 export function getThemeBackgroundClass(theme?: string | null): string {
-  return (theme && THEME_BACKGROUNDS[theme]) || 'bg-indigo-50/50'
+  return (theme && THEME_BACKGROUNDS[theme]) || 'bg-crimson-crumpled'
 }

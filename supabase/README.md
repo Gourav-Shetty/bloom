@@ -2,9 +2,10 @@
 
 BLOOM's backend is Supabase: Postgres for gifts and Storage for the photos.
 
-- `schema.sql` - full reference schema for a fresh project: the original
-  `gifts`/`photos` tables plus the security objects (view, RLS, `pin_attempts`,
-  `manage_token_hash`).
+- `schema.sql` - full reference schema for a fresh project. It mirrors every
+  migration: the original `gifts`/`photos` tables, the security objects (view,
+  RLS, `pin_attempts`, `manage_token_hash`), the PIN-verification and write
+  RPCs, the management-state RPC, and the `photos` storage bucket policies.
 - `migrations/` - ordered SQL migrations for the existing project. Each one is
   additive and idempotent; apply in filename order.
 - `verify-security.sql` - runnable post-migration assertions with their
@@ -18,11 +19,12 @@ The storage bucket is **`photos`** (private). Older docs that say
 | file | what it does |
 |---|---|
 | `20261217120000_security.sql` | RLS lockdown on `gifts`/`photos`, owner-rights `gift_public` view, `pin_attempts` log with a deny policy, nullable `gifts.manage_token_hash`. |
+| `20261217120100_verify_pin.sql` | `verify_gift_pin(gift_id, pin)`: the server-side hash check (legacy `sha256(pin || salt)` compatible), attempt log and 5-in-15-minutes lockout. |
+| `20261217120200_write_rpcs.sql` | `gift_rate_limits` plus the only write paths: `create_gift` (5 gifts per IP per hour), `add_gift_photo` (manage-token authorised), `record_gift_metric` (whitelisted counters). |
 | `20261217120300_manage.sql` | `get_manage_state(gift_id, token)`: the anon-callable, security-definer summary behind the sender's management link. Returns `null` unless `sha256(token)` matches `manage_token_hash`. |
-| `20261217120400_storage.sql` | `photos` bucket limits (8MB, `image/jpeg|png|webp|heic`) and object policies: anon may insert and select in that bucket, never update or delete. |
+| `20261217120400_storage.sql` | `photos` bucket limits (8MB, `image/jpeg|png|webp|heic`) and object policies: anon may only insert in that bucket; never select, update or delete. |
 
-Later migrations (`verify_pin`, write RPCs, storage) are owned by their
-tasks; this README's cutover section stays authoritative for ordering.
+This README's cutover section stays authoritative for ordering.
 
 ## Local rehearsal (needs Docker + the Supabase CLI)
 
@@ -52,10 +54,13 @@ Then, in the local Studio SQL editor (http://localhost:54323):
    values ('<the id above>', '<the id above>/photo-1.jpg', 0);
    ```
 
-3. Run `migrations/20261217120000_security.sql`.
+3. Run the function migrations in order: `20261217120000_security.sql`,
+   `20261217120100_verify_pin.sql`, `20261217120200_write_rpcs.sql`,
+   `20261217120300_manage.sql` (`20261217120400_storage.sql` needs the
+   `storage` schema - see below).
 4. Run `verify-security.sql`; every block must PASS (section 13 shows the
    expected error).
-5. Re-run the migration; it must not error and the checks must still pass
+5. Re-run the migrations; they must not error and the checks must still pass
    (idempotency).
 
 Expected anon behaviour:

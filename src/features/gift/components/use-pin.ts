@@ -20,10 +20,6 @@ export interface PinFailure {
  * Reported by `onSubmit` when a PIN check fails. `LOCKED` carries the seconds
  * left before the recipient may try again; anything else shows `message`.
  */
-/**
- * Reported by `onSubmit` when a PIN check fails. `LOCKED` carries the seconds
- * left before the recipient may try again; anything else shows `message`.
- */
 const DEFAULT_MESSAGES: Record<PinFailureCode, string> = {
   WRONG_PIN: 'Incorrect PIN. Please try again.',
   LOCKED: 'Too many attempts.',
