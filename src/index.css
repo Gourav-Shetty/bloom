@@ -18,10 +18,44 @@
   --color-tan-light: #E6C594;
   --color-tan-dark: #966E3A;
 
+  /* Semantic colors: roles layered over the brand palette */
+  --color-surface: #FFFDF6;
+  --color-surface-raised: #FFFEFA;
+  --color-surface-sunken: #F2ECD9;
+  --color-ink: #2B211C;
+  --color-ink-muted: #6B5D55;
+  --color-line: #E7DCC7;
+  --color-accent: #6E1B24;
+  --color-accent-strong: #3E0B11;
+  --color-accent-soft: #F6E7E4;
+
   /* Typography */
   --font-serif: "Playfair Display", serif;
   --font-sans: "Outfit", "Inter", sans-serif;
   --font-script: "Dancing Script", cursive;
+
+  /* Type scale: display / h1 / h2 / body / caption */
+  --text-display: clamp(2.75rem, 5vw + 1.25rem, 4rem);
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.01em;
+  --text-h1: clamp(2rem, 3vw + 1rem, 2.75rem);
+  --text-h1--line-height: 1.15;
+  --text-h2: clamp(1.5rem, 1vw + 1.15rem, 1.875rem);
+  --text-h2--line-height: 1.25;
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.45;
+  --text-caption--letter-spacing: 0.06em;
+
+  /* Radii: controls, cards, panels */
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-panel: 1.5rem;
+
+  /* Shadows: two warm, crimson-tinted elevations, no shadow soup */
+  --shadow-card: 0 1px 2px rgb(62 11 17 / 0.05), 0 10px 30px -18px rgb(62 11 17 / 0.45);
+  --shadow-lift: 0 2px 6px rgb(62 11 17 / 0.07), 0 18px 44px -20px rgb(62 11 17 / 0.5);
 }
 
 html, body, #root {
@@ -47,9 +81,34 @@ html, body, #root {
     border-color: var(--color-gray-200, currentColor);
   }
 
+  /* Preserve the v3 affordances Preflight dropped in v4. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+
   body {
     @apply bg-cream-light font-sans text-stone-800 antialiased overflow-x-hidden;
     margin: 0;
+  }
+}
+
+/* Honour the OS "reduce motion" preference everywhere: state changes stay,
+   movement and looping animations do not. JS-driven motion reads the same
+   preference through useReducedMotion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
