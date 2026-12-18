@@ -25,6 +25,16 @@ export interface FieldErrors {
 }
 
 /**
+ * True when the link is a Spotify track page (the only kind the gift can
+ * embed). Accepts the share URL with a locale segment, query or fragment.
+ */
+export function isSpotifyTrackUrl(url: string): boolean {
+  return /^https?:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/[^/?#\s]+(?:[?#]\S*)?$/.test(
+    url.trim(),
+  )
+}
+
+/**
  * Rules enforced when leaving a wizard step, keyed by the field that broke
  * them so each message can render under its own input. Empty when valid.
  */
@@ -40,6 +50,10 @@ export function validateStepFields(step: number, draft: ComposeDraft): FieldErro
     }
     case 3:
       return draft.message ? {} : { message: 'Please write your message scroll.' }
+    case 4:
+      return isSpotifyTrackUrl(draft.spotifyLink)
+        ? {}
+        : { spotifyLink: 'Paste a Spotify track link (open.spotify.com/track/...).' }
     default:
       return {}
   }

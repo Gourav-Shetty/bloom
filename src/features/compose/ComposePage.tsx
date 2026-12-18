@@ -137,25 +137,28 @@ export default function ComposePage() {
     setPhotos(reordered)
   }
 
+  // One reorder path for drag-and-drop and the keyboard move buttons.
+  const movePhoto = (from: number, to: number) => {
+    if (from === to || to < 0 || to >= photos.length) return
+    const reordered = [...photos]
+    const [moved] = reordered.splice(from, 1)
+    reordered.splice(to, 0, moved)
+    setPhotos(reordered.map((p, i) => ({ ...p, orderIndex: i })))
+  }
+
   // Drag-and-Drop photo order
-  const handleDragStart = (e: DragEvent<HTMLDivElement>, index: number) => {
+  const handleDragStart = (e: DragEvent<HTMLElement>, index: number) => {
     e.dataTransfer.setData('text/plain', String(index))
   }
 
-  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+  const handleDragOver = (e: DragEvent<HTMLElement>) => {
     e.preventDefault()
   }
 
-  const handleDrop = (e: DragEvent<HTMLDivElement>, targetIndex: number) => {
+  const handleDrop = (e: DragEvent<HTMLElement>, targetIndex: number) => {
     const sourceIndex = parseInt(e.dataTransfer.getData('text/plain'), 10)
-    if (sourceIndex === targetIndex) return
-
-    const reordered = [...photos]
-    const [removed] = reordered.splice(sourceIndex, 1)
-    reordered.splice(targetIndex, 0, removed)
-
-    const updated = reordered.map((p, i) => ({ ...p, orderIndex: i }))
-    setPhotos(updated)
+    if (Number.isNaN(sourceIndex)) return
+    movePhoto(sourceIndex, targetIndex)
   }
 
   // Create Gift Handler: the RPC owns the salt, PIN hash and manage token.
@@ -303,7 +306,11 @@ export default function ComposePage() {
                 <StepSoundtrack
                   spotifyLink={spotifyLink}
                   trackId={currentTrackId}
-                  onSpotifyLinkChange={setSpotifyLink}
+                  errors={errors}
+                  onSpotifyLinkChange={(value) => {
+                    setSpotifyLink(value)
+                    clearError('spotifyLink')
+                  }}
                 />
               )}
 
@@ -313,6 +320,7 @@ export default function ComposePage() {
                   fileInputRef={fileInputRef}
                   onUpload={handlePhotoUpload}
                   onRemove={removePhoto}
+                  onMove={movePhoto}
                   onDragStart={handleDragStart}
                   onDragOver={handleDragOver}
                   onDrop={handleDrop}

@@ -47,9 +47,17 @@ describe('validateStep', () => {
     expect(validateStep(3, draft({ message: '' }))).toEqual(['Please write your message scroll.'])
   })
 
-  it('has no rules for the steps that never blocked before', () => {
+  it('rejects a soundtrack link that is not a Spotify track URL', () => {
+    expect(validateStep(4, draft({ spotifyLink: 'https://example.com/song' }))).toEqual([
+      'Paste a Spotify track link (open.spotify.com/track/...).',
+    ])
+    expect(validateStep(4, draft({ spotifyLink: 'https://open.spotify.com/track/abc?si=x' }))).toEqual(
+      [],
+    )
+  })
+
+  it('has no rules for the steps that never block', () => {
     expect(validateStep(2, draft({ senderName: '' }))).toEqual([])
-    expect(validateStep(4, draft({ pin: '' }))).toEqual([])
     expect(validateStep(5, draft({ message: '' }))).toEqual([])
     expect(validateStep(6, draft({ monogram: '' }))).toEqual([])
   })
