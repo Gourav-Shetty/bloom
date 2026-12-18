@@ -25,3 +25,34 @@ CREATE TABLE photos (
   storage_path TEXT NOT NULL,
   order_index INTEGER NOT NULL
 );
+
+-- =============================================================================
+-- Security slice (mirrors migrations/20261217120000_security.sql)
+-- =============================================================================
+
+ALTER TABLE gifts ADD COLUMN IF NOT EXISTS manage_token_hash TEXT;
+
+CREATE TABLE IF NOT EXISTS pin_attempts (
+  gift_id UUID,
+  attempted_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+  success BOOLEAN
+);
+
+CREATE OR REPLACE VIEW gift_public
+WITH (security_invoker = false) AS
+SELECT id, sender_name, recipient_name, scheduled_for, bouquet_style, sticker_theme
+FROM gifts;
+
+GRANT SELECT ON gift_public TO anon;
+
+ALTER TABLE gifts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE photos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE pin_attempts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS pin_attempts_deny_api_roles ON pin_attempts;
+CREATE POLICY pin_attempts_deny_api_roles ON pin_attempts
+  AS RESTRICTIVE
+  FOR ALL
+  TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
