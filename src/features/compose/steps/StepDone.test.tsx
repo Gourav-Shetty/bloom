@@ -42,10 +42,10 @@ describe('StepDone success screen', () => {
     vi.restoreAllMocks()
   })
 
-  it('moves focus to the success heading on mount', () => {
+  it('moves focus to the sealed heading on mount', () => {
     renderDone()
 
-    expect(screen.getByRole('heading', { name: /your memory collage is locked/i })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: /it's sealed/i })).toHaveFocus()
   })
 
   it('shows the share link, the QR code and the manage link', () => {
@@ -62,6 +62,14 @@ describe('StepDone success screen', () => {
     renderDone()
 
     expect(screen.getByText(/only way to delete/i)).toBeInTheDocument()
+  })
+
+  it('hides the manage link and its warning when the gift has no manage token', () => {
+    renderDone({ manageLink: '' })
+
+    expect(screen.queryByText(MANAGE)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /copy manage link/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/only way to delete/i)).not.toBeInTheDocument()
   })
 
   it('copies the share link and shows Copied for two seconds', async () => {
@@ -114,6 +122,15 @@ describe('StepDone success screen', () => {
 
     expect(alertSpy).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent(/copy it manually/i)
+  })
+
+  it('offers a way to compose another gift', () => {
+    const onRestart = vi.fn()
+    renderDone({ onRestart })
+
+    fireEvent.click(screen.getByRole('button', { name: /compose another/i }))
+
+    expect(onRestart).toHaveBeenCalledTimes(1)
   })
 
   it('has no axe violations', async () => {

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ChangeEvent, DragEvent, RefObject } from 'react'
-import { ArrowDown, ArrowUp, Image as ImageIcon, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import {
   HEIC_NOTE,
   MAX_PHOTOS,
@@ -21,17 +21,8 @@ interface StepPhotosProps {
   onDrop: (e: DragEvent<HTMLElement>, targetIndex: number) => void
 }
 
-const PHOTO_ROTATIONS = [
-  'rotate-[-3deg]',
-  'rotate-[2deg]',
-  'rotate-[-1.5deg]',
-  'rotate-[3deg]',
-  'rotate-[-2deg]',
-  'rotate-[1deg]',
-]
-
 const ACTION_BUTTON =
-  'flex h-11 w-11 items-center justify-center rounded-full text-stone-500 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson aria-disabled:cursor-not-allowed aria-disabled:opacity-30 aria-disabled:hover:bg-transparent'
+  'flex h-11 w-11 items-center justify-center rounded-full text-atelier-ink-soft transition-colors hover:bg-atelier-ink/[0.05] hover:text-crimson focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson aria-disabled:cursor-not-allowed aria-disabled:opacity-30 aria-disabled:hover:bg-transparent aria-disabled:hover:text-atelier-ink-soft'
 
 // Step 5: upload one to six photos and put them in order, by drag or keyboard.
 export default function StepPhotos({
@@ -78,16 +69,11 @@ export default function StepPhotos({
   const uploadNotes = [...new Set(uploadMessages.filter((message) => message === HEIC_NOTE))]
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-xl font-serif text-stone-800 flex items-center gap-2 border-b border-[#D4A0A0]/20 pb-2">
-        <ImageIcon className="w-5 h-5 text-[#6B0F1A]" aria-hidden="true" /> Step 5: Upload Photos
-        (1–{MAX_PHOTOS})
-      </h2>
-
+    <div className="flex flex-col gap-6">
       {uploadErrors.length > 0 && (
         <div
           role="alert"
-          className="rounded-lg border border-[#6B0F1A]/30 bg-rose-50/60 px-4 py-3 text-sm text-[#6B0F1A] space-y-1"
+          className="flex flex-col gap-1 rounded-atelier border border-crimson/30 bg-crimson/[0.04] px-4 py-3 font-sans text-sm text-crimson"
         >
           {uploadErrors.map((message, idx) => (
             <p key={idx}>{message}</p>
@@ -96,7 +82,7 @@ export default function StepPhotos({
       )}
 
       {uploadNotes.length > 0 && (
-        <p role="status" className="text-xs italic text-stone-500">
+        <p role="status" className="font-sans text-caption italic text-atelier-ink-soft">
           {uploadNotes.join(' ')}
         </p>
       )}
@@ -106,11 +92,16 @@ export default function StepPhotos({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex min-h-11 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#D4A0A0] bg-white/40 p-8 text-center shadow-inner transition-all hover:border-crimson hover:bg-rose-50/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
+            className="group flex min-h-11 w-full flex-col items-center justify-center gap-3 rounded-atelier border border-dashed border-atelier-hairline-strong bg-atelier-paper/60 px-6 py-10 text-center transition-colors hover:border-crimson focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
           >
-            <Plus className="h-8 w-8 text-[#D4A0A0]" aria-hidden="true" />
-            <span className="font-script text-2xl text-[#6B0F1A]">Add a memory...</span>
-            <span className="text-xs text-stone-500">
+            <span
+              aria-hidden="true"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-atelier-hairline-strong text-crimson transition-colors group-hover:border-crimson"
+            >
+              <Plus className="h-5 w-5" />
+            </span>
+            <span className="font-script text-2xl text-crimson">Add a memory...</span>
+            <span className="font-sans text-caption text-atelier-ink-soft">
               JPEG, PNG, WebP or HEIC. Up to {MAX_PHOTOS} photos, 8MB each.
             </span>
           </button>
@@ -127,16 +118,20 @@ export default function StepPhotos({
       )}
 
       {photos.length > 0 && (
-        <div>
-          <p className="text-xs text-stone-500">
-            Drag a photo to reorder it, or use the arrow buttons.
-          </p>
+        <div className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-4">
+            <p className="font-sans text-caption text-atelier-ink-soft">
+              Drag a photo to reorder it, or use the arrow buttons.
+            </p>
+            <p className="shrink-0 font-sans text-[0.6875rem] tracking-[0.18em] uppercase text-atelier-ink-faint">
+              {photos.length} of {MAX_PHOTOS}
+            </p>
+          </div>
           <p role="status" className="sr-only">
             {announcement}
           </p>
-          <ul className="grid grid-cols-2 sm:grid-cols-3 gap-6 pt-4">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             {photos.map((photo, idx) => {
-              const rotationClass = PHOTO_ROTATIONS[idx % PHOTO_ROTATIONS.length]
               const isFirst = idx === 0
               const isLast = idx === photos.length - 1
               return (
@@ -146,21 +141,21 @@ export default function StepPhotos({
                   onDragStart={(e) => onDragStart(e, idx)}
                   onDragOver={onDragOver}
                   onDrop={(e) => onDrop(e, idx)}
-                  className={`bg-white border border-stone-200 p-3 relative shadow-md cursor-grab active:cursor-grabbing hover:shadow-xl hover:-translate-y-1 transition-all duration-300 ${rotationClass}`}
+                  className="flex cursor-grab flex-col rounded-atelier border border-atelier-hairline bg-atelier-paper p-2.5 transition-colors hover:border-atelier-hairline-strong active:cursor-grabbing"
                 >
-                  <div className="aspect-square w-full overflow-hidden border border-stone-100">
+                  <div className="aspect-square w-full overflow-hidden rounded-sm border border-atelier-hairline bg-cream-dark">
                     <img
                       src={photo.previewUrl}
                       alt={`Memory ${idx + 1} preview`}
-                      className="w-full h-full object-cover"
+                      className="h-full w-full object-cover"
                     />
                   </div>
 
-                  <p className="mt-2 text-center text-[#6B0F1A] font-script text-lg">
-                    Memory #{idx + 1}
+                  <p className="mt-2 text-center font-sans text-[0.625rem] font-medium tracking-[0.18em] text-atelier-ink-soft uppercase">
+                    Memory {String(idx + 1).padStart(2, '0')}
                   </p>
 
-                  <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
+                  <div className="mt-1 flex flex-wrap items-center justify-center gap-0.5">
                     <button
                       type="button"
                       onClick={() => handleMove(idx, idx - 1)}
@@ -183,7 +178,7 @@ export default function StepPhotos({
                       type="button"
                       onClick={() => onRemove(idx)}
                       aria-label={`Remove memory ${idx + 1}`}
-                      className={`${ACTION_BUTTON} hover:bg-red-50 hover:text-red-600`}
+                      className={`${ACTION_BUTTON} hover:bg-crimson/[0.06]`}
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
