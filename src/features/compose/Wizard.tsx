@@ -1,6 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { Children, useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, Flower2, Sparkles } from 'lucide-react'
+import { motion } from 'motion/react'
+import type { Variants } from 'motion/react'
+import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
+import { StepTitle, Stepper } from '../../ui/atelier'
+import { useReducedMotion } from '../../lib/use-reduced-motion'
 
 export interface WizardProps {
   /** Current step, 1-based. */
@@ -14,6 +18,12 @@ export interface WizardProps {
   onStepChange(step: number): void
   /** True while the final submission is in flight; locks the navigation rail. */
   busy?: boolean
+  /** Short labels for the progress thread, in order. Defaults to "Step N". */
+  labels?: string[]
+  /** The step's headline, resolved into focus word by word. */
+  title: string
+  /** One quiet line under the headline. */
+  subtitle?: string
   children: ReactNode
 }
 
@@ -33,14 +43,38 @@ export function FieldError({ field, message }: { field: string; message?: string
   )
 }
 
+const EASE = [0.22, 1, 0.36, 1] as const
+
+/** The step's content settles in one block after another. */
+const STAGGER_PARENT: Variants = {
+  hidden: {},
+  show: { transition: { delayChildren: 0.08, staggerChildren: 0.06 } },
+}
+
+const STAGGER_ITEM: Variants = {
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.42, ease: EASE } },
+}
+
 /**
- * The frame around every compose step: the floral stepper, the step content,
- * and the Back/Next rail. Whenever the step changes, focus moves to the new
- * step's heading so keyboard and screen reader users land on its content.
+ * The frame around every compose step: the Atelier progress thread, the step
+ * title, the step content settling in with a small stagger, and the Back/Next
+ * rail. Whenever the step changes, focus moves to the new step's heading so
+ * keyboard and screen reader users land on its content.
  */
-export function Wizard({ step, totalSteps, onStepChange, busy = false, children }: WizardProps) {
+export function Wizard({
+  step,
+  totalSteps,
+  onStepChange,
+  busy = false,
+  labels,
+  title,
+  subtitle,
+  children,
+}: WizardProps) {
   const contentRef = useRef<HTMLDivElement>(null)
   const previousStep = useRef(step)
+  const reducedMotion = useReducedMotion()
 
   useEffect(() => {
     // Skip the first render (and StrictMode's repeated mount effect): focus
@@ -48,73 +82,45 @@ export function Wizard({ step, totalSteps, onStepChange, busy = false, children 
     if (previousStep.current === step) return
     previousStep.current = step
 
-    // Steps own their headings, so the frame finds the first one instead of
-    // threading a ref through every step component.
+    // The step title is the first heading in the content region; finding it
+    // here keeps every step component free of ref-threading.
     const heading = contentRef.current?.querySelector<HTMLElement>('h1, h2, h3, h4, h5, h6')
     if (!heading) return
     heading.tabIndex = -1
     heading.focus()
   }, [step])
 
-  const steps = Array.from({ length: totalSteps }, (_, index) => index + 1)
+  const stepLabels = labels ?? Array.from({ length: totalSteps }, (_, index) => `Step ${index + 1}`)
   const isFirst = step === 1
   const isLast = step === totalSteps
 
   return (
-    <div>
-      <nav aria-label="Compose steps" className="relative mx-auto mb-10 max-w-md px-4">
-        {/* The thread connecting the flowers, drawn behind them. */}
-        <div
-          aria-hidden="true"
-          className="absolute top-5 right-4 left-4 -z-10 h-0.5 -translate-y-1/2 bg-[#D4A0A0]/35"
-        />
-        <ol className="flex items-center justify-between">
-          {steps.map((n) => {
-            const isCurrent = n === step
-            const isDone = n < step
-            return (
-              <li
-                key={n}
-                aria-current={isCurrent ? 'step' : undefined}
-                className="flex flex-col items-center"
-              >
-                <span
-                  className={`flex h-10 w-10 items-center justify-center rounded-full border border-[#D4A0A0]/30 bg-[#FDF8F4] shadow-xs transition-all duration-300 ${
-                    isCurrent ? 'scale-115 ring-4 ring-rose-100/50' : ''
-                  }`}
-                >
-                  <Flower2
-                    aria-hidden="true"
-                    className={`h-6 w-6 transition-all duration-300 ${
-                      isCurrent
-                        ? 'animate-pulse fill-pink-300 text-pink-500'
-                        : isDone
-                          ? 'fill-[#6B0F1A] text-[#6B0F1A]'
-                          : 'fill-transparent text-[#D4A0A0]/40'
-                    }`}
-                  />
-                </span>
-                <span className="mt-1 font-sans text-[9px] font-bold tracking-wider text-stone-400">
-                  Step {n}
-                </span>
-              </li>
-            )
-          })}
-        </ol>
-      </nav>
+    <div className="flex flex-col">
+      <Stepper steps={stepLabels} current={step - 1} />
 
-      <div ref={contentRef}>{children}</div>
+      <div ref={contentRef} className="mt-10 flex flex-col gap-8">
+        <StepTitle key={step} step={step} title={title} subtitle={subtitle} />
 
-      <div className="mt-8 flex items-center justify-between border-t-2 border-dashed border-[#D4A0A0]/20 pt-6">
+        <motion.div
+          key={`content-${step}`}
+          variants={STAGGER_PARENT}
+          initial={reducedMotion ? false : 'hidden'}
+          animate="show"
+        >
+          {Children.map(children, (child, index) => (
+            <motion.div key={index} variants={STAGGER_ITEM}>
+              {child}
+            </motion.div>
+          ))}
+        </motion.div>
+      </div>
+
+      <div className="mt-10 flex items-center justify-between border-t border-atelier-hairline pt-6">
         <button
           type="button"
           onClick={() => onStepChange(step - 1)}
           disabled={isFirst || busy}
-          className={`flex min-h-11 items-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all duration-200 ${
-            isFirst
-              ? 'cursor-not-allowed border border-stone-200/50 bg-stone-50/20 text-stone-300'
-              : 'border-2 border-dashed border-[#D4A0A0] bg-white/70 text-stone-700 hover:bg-stone-50 active:scale-[0.98]'
-          }`}
+          className="flex min-h-11 items-center gap-1.5 font-sans text-[0.6875rem] font-medium tracking-[0.18em] text-atelier-ink-soft uppercase transition-colors hover:text-crimson disabled:cursor-not-allowed disabled:text-atelier-ink-faint disabled:hover:text-atelier-ink-faint"
         >
           <ChevronLeft aria-hidden="true" className="h-4 w-4" /> Back
         </button>
@@ -123,13 +129,9 @@ export function Wizard({ step, totalSteps, onStepChange, busy = false, children 
           type="button"
           onClick={() => onStepChange(step + 1)}
           disabled={busy}
-          className={`flex min-h-11 items-center gap-1.5 rounded-lg px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:shadow-lg active:scale-[0.98] disabled:cursor-wait disabled:opacity-60 ${
-            isLast
-              ? 'bg-[#728C69] hover:bg-[#4B5E43]'
-              : 'bg-[#6B0F1A] hover:bg-[#8B1A27]'
-          }`}
+          className="flex min-h-11 items-center gap-2 rounded-full bg-crimson px-6 font-sans text-[0.6875rem] font-semibold tracking-[0.18em] text-atelier-paper uppercase transition-colors hover:bg-crimson-dark active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
         >
-          {busy ? 'Locking in...' : isLast ? 'Generate Collage' : 'Next'}
+          {busy ? 'Sealing...' : isLast ? 'Seal it' : 'Next'}
           {isLast ? (
             <Sparkles aria-hidden="true" className="h-4 w-4" />
           ) : (

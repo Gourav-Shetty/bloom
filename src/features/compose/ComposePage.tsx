@@ -5,6 +5,7 @@ import { DEFAULT_SPOTIFY_LINK } from './presets'
 import { createGift, getTrackId, type CreatedGift } from './create-gift'
 import { validateStepFields, type ComposeDraft, type ComposePhoto, type FieldErrors } from './validation'
 import { Wizard } from './Wizard'
+import { SplitText } from '../../ui/bits'
 import StepNames from './steps/StepNames'
 import StepBouquet from './steps/StepBouquet'
 import StepLetter from './steps/StepLetter'
@@ -15,6 +16,19 @@ import StepDone from './steps/StepDone'
 
 /** The compose wizard proper has six steps; step seven is the success screen. */
 const TOTAL_STEPS = 6
+
+/** The progress thread's short labels, one per step. */
+const STEP_LABELS = ['Names', 'Bouquet', 'Letter', 'Song', 'Photos', 'Theme']
+
+/** Each step's headline and quiet subtitle, one per step. */
+const STEP_META: Array<{ title: string; subtitle: string }> = [
+  { title: 'Her name.', subtitle: 'And the words only you two use.' },
+  { title: 'Her bouquet.', subtitle: 'The flowers she opens first.' },
+  { title: 'Your letter.', subtitle: "Take your time. She'll read it more than once." },
+  { title: 'Your song.', subtitle: 'The one that says it for you.' },
+  { title: 'Your moments.', subtitle: "The pictures she'll linger on." },
+  { title: 'The mood.', subtitle: 'How her little world will feel.' },
+]
 
 /** What the success screen needs after the gift and its photos are stored. */
 interface ComposeResult extends CreatedGift {
@@ -205,73 +219,29 @@ export default function ComposePage() {
   }
 
   return (
-    <div
-      className="min-h-screen py-12 px-4 flex flex-col items-center justify-center relative overflow-hidden select-none bg-cover bg-center"
-      style={{ backgroundImage: 'linear-gradient(rgba(242, 234, 217, 0.78), rgba(242, 234, 217, 0.68)), url(/assets/wallpaper.webp)' }}
-    >
-
-      {/* Corner decorative flowers (watercolor tulips - her favorite!) */}
-      <img
-        src="/assets/tulips.webp"
-        alt="watercolor tulips bottom left"
-        className="absolute bottom-[-8%] left-[-8%] w-72 h-72 object-contain opacity-45 pointer-events-none select-none rotate-[20deg] -z-10"
-      />
-      <img
-        src="/assets/tulips.webp"
-        alt="watercolor tulips top right"
-        className="absolute top-[-8%] right-[-8%] w-72 h-72 object-contain opacity-45 pointer-events-none select-none rotate-[-160deg] -z-10"
-      />
-
-      {/* Taped-on stickers peeking from behind the form card */}
-      <img
-        src="/assets/cat.webp"
-        alt="Cat sticker decoration"
-        className="absolute bottom-[20px] left-[-35px] w-24 h-24 object-contain rotate-[-12deg] z-20 drop-shadow-md pointer-events-none select-none hidden md:block"
-      />
-      <img
-        src="/assets/teddy_bear.webp"
-        alt="Teddy bear decoration"
-        className="absolute top-[-40px] right-[-30px] w-26 h-26 object-contain rotate-[15deg] z-0 drop-shadow-md pointer-events-none select-none hidden md:block"
-      />
-
-      {/* Main card styled as clipboard/parchment scrapbook page, slightly rotated */}
-      <div className="w-full max-w-2xl bg-parchment rounded-xs shadow-2xl border border-tan/30 p-8 md:p-10 relative z-10 rotate-[-0.8deg] select-none">
-
-        {/* Large corner washi tapes holding the page down */}
-        <div
-          className="absolute -top-4 -left-6 w-28 h-7 bg-rose-200/50 rotate-[-15deg] shadow-xs z-30 pointer-events-none select-none border-l border-r border-dashed border-white/40"
-          style={{ clipPath: 'polygon(0% 12%, 4% 0%, 96% 0%, 100% 12%, 98% 88%, 100% 100%, 0% 100%, 2% 88%)' }}
-        />
-        <div
-          className="absolute -top-4 -right-6 w-28 h-7 bg-sage-light/40 rotate-[22deg] shadow-xs z-30 pointer-events-none select-none border-l border-r border-dashed border-white/40"
-          style={{ clipPath: 'polygon(0% 12%, 4% 0%, 96% 0%, 100% 12%, 98% 88%, 100% 100%, 0% 100%, 2% 88%)' }}
-        />
-
-        {/* Scattered romantic details */}
-        <div className="absolute top-6 left-6 text-[#C48F97] opacity-25 text-lg select-none pointer-events-none">✦</div>
-        <div className="absolute top-24 right-8 text-[#C48F97] opacity-20 text-xl select-none pointer-events-none">♥</div>
-        <div className="absolute bottom-24 left-6 text-[#C48F97] opacity-25 text-lg select-none pointer-events-none">✿</div>
-        <div className="absolute bottom-8 right-12 text-[#C48F97] opacity-15 text-lg select-none pointer-events-none">✦</div>
-
+    <div className="relative min-h-screen w-full bg-atelier-paper bg-atelier-dots font-sans text-atelier-ink">
+      <div className="mx-auto flex min-h-screen w-full max-w-[600px] flex-col px-5 py-10 sm:px-8 sm:py-14">
         {step <= TOTAL_STEPS && (
-          <div>
-            <div className="text-center mb-8 relative">
-              <h1 className="font-serif text-4xl md:text-5xl text-[#6B0F1A] font-bold tracking-widest flex items-center justify-center gap-2">
-                BLOOM
-              </h1>
-              <p className="text-[#C48F97] font-script text-lg mt-1 italic font-semibold tracking-wide">
-                for the one who makes everything bloom
-              </p>
-              <p className="text-stone-500 font-script text-2xl mt-3 tracking-wide">
-                Compose a secret digital memory collage
-              </p>
-            </div>
+          <header className="mb-12 text-center">
+            <h1 className="font-serif text-4xl tracking-[0.16em] text-crimson">
+              <SplitText text="BLOOM" />
+            </h1>
+            <p className="mt-2 font-serif text-sm italic text-crimson">
+              for the one who makes everything bloom
+            </p>
+          </header>
+        )}
 
+        <main>
+          {step <= TOTAL_STEPS && (
             <Wizard
               step={step}
               totalSteps={TOTAL_STEPS}
               onStepChange={handleStepChange}
               busy={loading}
+              labels={STEP_LABELS}
+              title={STEP_META[step - 1].title}
+              subtitle={STEP_META[step - 1].subtitle}
             >
               {step === 1 && (
                 <StepNames
@@ -334,23 +304,23 @@ export default function ComposePage() {
               {submitError && (
                 <p
                   role="alert"
-                  className="mt-6 rounded-lg border border-red-300 bg-red-50/70 px-4 py-3 font-sans text-sm text-red-800"
+                  className="rounded-atelier border border-red-300 bg-red-50/70 px-4 py-3 font-sans text-sm text-red-800"
                 >
                   {submitError}
                 </p>
               )}
             </Wizard>
-          </div>
-        )}
+          )}
 
-        {step === TOTAL_STEPS + 1 && (
-          <StepDone
-            shareLink={result?.shareLink ?? ''}
-            manageLink={result?.manageLink ?? ''}
-            recipientName={recipientName}
-            onRestart={restart}
-          />
-        )}
+          {step === TOTAL_STEPS + 1 && (
+            <StepDone
+              shareLink={result?.shareLink ?? ''}
+              manageLink={result?.manageLink ?? ''}
+              recipientName={recipientName}
+              onRestart={restart}
+            />
+          )}
+        </main>
       </div>
     </div>
   )

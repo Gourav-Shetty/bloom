@@ -104,7 +104,7 @@ describe('ComposePage accessibility', () => {
     await user.click(screen.getByRole('button', { name: /next/i }))
     await expectNoViolations(container, 'step 6')
 
-    await user.click(screen.getByRole('button', { name: /generate collage/i }))
+    await user.click(screen.getByRole('button', { name: /seal it/i }))
     expect(
       await screen.findByRole('heading', { name: /your memory collage is locked/i }),
     ).toBeInTheDocument()
