@@ -22,7 +22,7 @@ export function StepTitle({ step, title, subtitle }: StepTitleProps) {
       <p aria-hidden="true" className="font-serif text-2xl leading-none italic text-crimson">
         {String(step).padStart(2, '0')}
       </p>
-      <h2 className="font-serif text-h1 text-atelier-ink">
+      <h2 className="font-serif text-h1 text-atelier-ink focus:outline-hidden">
         <BlurText text={title} />
       </h2>
       {subtitle && <p className="font-sans text-body text-atelier-ink-soft">{subtitle}</p>}
