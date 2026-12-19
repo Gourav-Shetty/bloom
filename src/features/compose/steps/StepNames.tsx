@@ -1,5 +1,4 @@
-import { Calendar, Lock } from 'lucide-react'
-import { FieldError } from '../Wizard'
+import { Field } from '../../../ui/atelier'
 import type { FieldErrors } from '../validation'
 
 interface StepNamesProps {
@@ -17,14 +16,15 @@ interface StepNamesProps {
   onScheduledForChange: (value: string) => void
 }
 
+/**
+ * The Atelier control: no box, just a line under the text that turns crimson
+ * on focus - or stays crimson while the field is invalid.
+ */
 const INPUT_BASE =
-  'w-full rounded-xl bg-white/70 px-4 py-2 font-serif text-stone-850 transition-all placeholder:text-[#C48F97] focus:outline-hidden border-2'
+  'w-full border-b bg-transparent px-0.5 py-2.5 font-sans text-body text-atelier-ink transition-colors placeholder:text-atelier-ink-faint focus:outline-hidden'
 
-/** Dashed tan normally; a solid red border marks the field that failed. */
 function inputClass(hasError: boolean, extra = ''): string {
-  const state = hasError
-    ? 'border-red-400 focus:border-red-500'
-    : 'border-dashed border-[#D4A0A0] focus:border-solid focus:border-crimson'
+  const state = hasError ? 'border-crimson' : 'border-atelier-hairline-strong focus:border-crimson'
   return `${INPUT_BASE} ${state}${extra ? ` ${extra}` : ''}`
 }
 
@@ -43,13 +43,9 @@ export default function StepNames({
   onScheduledForChange,
 }: StepNamesProps) {
   return (
-    <div className="space-y-6">
-      <h2 className="text-xl font-serif text-stone-800 flex items-center gap-2 border-b border-[#D4A0A0]/20 pb-2">
-        <Lock className="w-5 h-5 text-[#6B0F1A]" /> Step 1: Names & Security PIN
-      </h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div>
-          <label htmlFor="recipientName" className="block font-script text-2xl text-[#6B0F1A] mb-1">Her Name (Recipient)</label>
+    <div className="flex flex-col gap-7">
+      <div className="grid grid-cols-1 gap-7 sm:grid-cols-2">
+        <Field id="recipientName" label="Her name" error={errors.recipientName}>
           <input
             id="recipientName"
             type="text"
@@ -60,10 +56,8 @@ export default function StepNames({
             aria-describedby={errors.recipientName ? 'recipientName-error' : undefined}
             className={inputClass(Boolean(errors.recipientName))}
           />
-          <FieldError field="recipientName" message={errors.recipientName} />
-        </div>
-        <div>
-          <label htmlFor="senderName" className="block font-script text-2xl text-[#6B0F1A] mb-1">Your Name (Sender)</label>
+        </Field>
+        <Field id="senderName" label="Your name" error={errors.senderName}>
           <input
             id="senderName"
             type="text"
@@ -74,25 +68,24 @@ export default function StepNames({
             aria-describedby={errors.senderName ? 'senderName-error' : undefined}
             className={inputClass(Boolean(errors.senderName))}
           />
-          <FieldError field="senderName" message={errors.senderName} />
-        </div>
-        <div>
-          <label htmlFor="monogram" className="block font-script text-2xl text-[#6B0F1A] mb-1">Monogram Initials (2 Letters)</label>
+        </Field>
+      </div>
+
+      <div className="grid grid-cols-1 gap-7 sm:grid-cols-2">
+        <Field id="monogram" label="Monogram" error={errors.monogram}>
           <input
             id="monogram"
             type="text"
             maxLength={2}
             value={monogram}
             onChange={(e) => onMonogramChange(e.target.value.substring(0, 2))}
-            placeholder="e.g. R+J"
+            placeholder="R+J"
             aria-invalid={errors.monogram ? true : undefined}
             aria-describedby={errors.monogram ? 'monogram-error' : undefined}
-            className={inputClass(Boolean(errors.monogram), 'text-center font-bold uppercase tracking-wider')}
+            className={inputClass(Boolean(errors.monogram), 'text-center uppercase tracking-[0.3em]')}
           />
-          <FieldError field="monogram" message={errors.monogram} />
-        </div>
-        <div>
-          <label htmlFor="pin" className="block font-script text-2xl text-[#6B0F1A] mb-1">Secret 4-digit PIN</label>
+        </Field>
+        <Field id="pin" label="Secret 4-digit PIN" error={errors.pin}>
           <input
             id="pin"
             type="password"
@@ -101,27 +94,28 @@ export default function StepNames({
             maxLength={4}
             value={pin}
             onChange={(e) => onPinChange(e.target.value.replace(/\D/g, '').substring(0, 4))}
-            placeholder="e.g. 1234"
+            placeholder="••••"
             aria-invalid={errors.pin ? true : undefined}
             aria-describedby={errors.pin ? 'pin-error' : undefined}
-            className={inputClass(Boolean(errors.pin), 'text-center font-bold tracking-[0.4em]')}
+            className={inputClass(Boolean(errors.pin), 'text-center tracking-[0.4em]')}
           />
-          <FieldError field="pin" message={errors.pin} />
-        </div>
+        </Field>
       </div>
-      <div>
-        <label htmlFor="scheduledFor" className="block font-script text-2xl text-[#6B0F1A] mb-1 flex items-center gap-1.5">
-          <Calendar className="w-4 h-4 text-[#6B0F1A]" aria-hidden="true" /> Scheduled Reveal Date (Optional)
-        </label>
+
+      <Field
+        id="scheduledFor"
+        label="Reveal on a date (optional)"
+        hint="If set, she can't open it until this date. Otherwise it unlocks instantly."
+      >
         <input
           id="scheduledFor"
           type="datetime-local"
           value={scheduledFor}
           onChange={(e) => onScheduledForChange(e.target.value)}
+          aria-describedby="scheduledFor-hint"
           className={inputClass(false)}
         />
-        <p className="text-xs text-stone-400 mt-1">If set, recipient cannot enter PIN until this date. Otherwise unlocks instantly.</p>
-      </div>
+      </Field>
     </div>
   )
 }

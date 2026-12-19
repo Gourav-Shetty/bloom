@@ -53,7 +53,7 @@ describe('letter step', () => {
 
     await user.type(screen.getByLabelText(/heartfelt message/i), 'Hello')
 
-    expect(screen.getByText('5 characters')).toBeInTheDocument()
+    expect(screen.getByText('5 / 2000')).toBeInTheDocument()
   })
 })
 

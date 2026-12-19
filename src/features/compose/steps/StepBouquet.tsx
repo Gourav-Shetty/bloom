@@ -1,4 +1,5 @@
-import { Check, Flower2, Sparkles } from 'lucide-react'
+import { Check } from 'lucide-react'
+import { PaperCard } from '../../../ui/atelier'
 import { BOUQUET_PRESETS } from '../presets'
 
 interface StepBouquetProps {
@@ -6,58 +7,56 @@ interface StepBouquetProps {
   onBouquetStyleChange: (id: string) => void
 }
 
-// Step 2: pick the bouquet preset revealed to the recipient first.
+/**
+ * Step 2: the bouquet presets as flat paper cards. The card is the surface;
+ * the real button is stretched over it, so the whole card is one target and
+ * `aria-pressed` carries the choice.
+ */
 export default function StepBouquet({ bouquetStyle, onBouquetStyleChange }: StepBouquetProps) {
   return (
-    <div className="space-y-6">
-      <h2
-        id="bouquet-heading"
-        className="text-xl font-serif text-stone-800 flex items-center gap-2 border-b border-[#D4A0A0]/20 pb-2"
-      >
-        <Sparkles className="w-5 h-5 text-[#6B0F1A]" aria-hidden="true" /> Step 2: Choose Her Bouquet
-        Preset
-      </h2>
-      <div
-        role="group"
-        aria-labelledby="bouquet-heading"
-        className="grid grid-cols-1 md:grid-cols-2 gap-4"
-      >
-        {BOUQUET_PRESETS.map((preset) => {
-          const isSelected = bouquetStyle === preset.id
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => onBouquetStyleChange(preset.id)}
-              className={`min-h-11 w-full rounded-xl border-2 border-dashed p-4 text-left transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson ${
-                isSelected
-                  ? 'border-[#6B0F1A] bg-rose-50/30 shadow-md scale-[1.01]'
-                  : 'border-[#D4A0A0]/30 bg-white/50 hover:bg-white hover:border-[#D4A0A0]'
+    <div role="group" aria-label="Bouquet style" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {BOUQUET_PRESETS.map((preset) => {
+        const isSelected = bouquetStyle === preset.id
+        return (
+          <div key={preset.id} className="relative">
+            <PaperCard
+              className={`flex h-full items-center gap-4 transition-shadow ${
+                isSelected ? 'ring-1 ring-crimson' : ''
               }`}
             >
-              <span className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className={`h-10 w-10 shrink-0 rounded-full bg-linear-to-tr ring-1 ring-atelier-hairline ${preset.color}`}
+              />
+              <span className="min-w-0 flex-1">
                 <span
-                  aria-hidden="true"
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-tr ${preset.color} shadow-inner`}
+                  id={`bouquet-${preset.id}-name`}
+                  className="block font-serif text-lg leading-snug text-atelier-ink"
                 >
-                  <Flower2 className="w-5 h-5 text-white" />
+                  {preset.name}
                 </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-stone-800">{preset.name}</span>
-                  <span className="mt-0.5 block text-xs text-stone-500">{preset.desc}</span>
+                <span
+                  id={`bouquet-${preset.id}-desc`}
+                  className="mt-1 block font-sans text-caption text-atelier-ink-soft"
+                >
+                  {preset.desc}
                 </span>
-                {isSelected && (
-                  <Check
-                    aria-hidden="true"
-                    className="ml-auto h-4 w-4 shrink-0 text-[#6B0F1A]"
-                  />
-                )}
               </span>
-            </button>
-          )
-        })}
-      </div>
+              {isSelected && (
+                <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-crimson" />
+              )}
+            </PaperCard>
+            <button
+              type="button"
+              aria-pressed={isSelected}
+              aria-labelledby={`bouquet-${preset.id}-name`}
+              aria-describedby={`bouquet-${preset.id}-desc`}
+              onClick={() => onBouquetStyleChange(preset.id)}
+              className="absolute inset-0 rounded-atelier transition-colors hover:bg-atelier-ink/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
+            />
+          </div>
+        )
+      })}
     </div>
   )
 }

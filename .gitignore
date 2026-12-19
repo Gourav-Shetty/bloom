@@ -33,3 +33,6 @@ public/uploads/
 
 # Local mock backend database
 mock_db.json
+
+# Supabase CLI local state
+supabase/.temp/

@@ -56,6 +56,42 @@
   /* Shadows: two warm, crimson-tinted elevations, no shadow soup */
   --shadow-card: 0 1px 2px rgb(62 11 17 / 0.05), 0 10px 30px -18px rgb(62 11 17 / 0.45);
   --shadow-lift: 0 2px 6px rgb(62 11 17 / 0.07), 0 18px 44px -20px rgb(62 11 17 / 0.5);
+
+  /* Atelier: the compose studio. Warm paper, ink text, hairlines instead of
+     borders. Compose-only - the gift experience keeps its scrapbook warmth. */
+  --color-atelier-paper: #FBF8F1;
+  --color-atelier-ink: #2A2320;
+  --color-atelier-ink-soft: #675B50;
+  --color-atelier-ink-faint: #786C5F;
+  --color-atelier-hairline: #E7DFD2;
+  --color-atelier-hairline-strong: #D8CDBD;
+  --radius-atelier: 0.75rem;
+}
+
+/* The Atelier canvas texture: one faint crimson dot grid on warm paper. */
+@utility bg-atelier-dots {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-crimson) 5%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 18px 18px;
+}
+
+/* A step title settling into place. Consumers gate this with
+   useReducedMotion; the global reduced-motion rule is the CSS backstop. */
+@keyframes atelier-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.atelier-rise {
+  animation: atelier-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 html, body, #root {
